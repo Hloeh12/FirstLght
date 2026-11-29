@@ -480,7 +480,59 @@ const vsSec=vs?[
   jAL?`Arudha Lagna（AL，社会呈现像）落${jAL.sign}第${jAL.house}宫：上升主${jAL.lord}落${jAL.steps===1?'本宫':`第 ${jAL.steps} 步`}，自该处${jAL.direction} ${jAL.steps} 宫得 AL${jAL.halo?'（落点触上升/对宫，已按 halo 修正移一位）':''}。AL 说的是「别人眼中的你、你的社会身份」，与本命上升的「真实的我」并读——两者不一致时，往往一生都在学习把外在角色与内在自我对齐。`:'Arudha Lagna 数据待排盘后生成。'
  ];
 
- const sections=[
+/* 十二b、Gochara 行运联动（时点行运盘九曜落本命宫 × 当前大运主星联动）
+ * 守口径：只描述「行运行星此刻落在你本命第几宫、该宫主题、是否触大运主星宫位」，
+ * 不给吉凶断言、不打分。行运按 Parashari 标准口径——行运星以天空星座位置，
+ * 对照本命上升所在星座起算第几宫（非以行运盘自身上升起宫）。 */
+/* Gochara 章节计算：行运星按其星座相对本命上升星座起算宫位（Parashari 整宫制 Gochara），
+ * 联动当前大运主星本命宫。只描述结构位置，不给吉凶断言。 */
+// 古典整宫 drishti（照射）：各行星自其所在宫起照若干宫位。对冲(7)人人皆照；
+// 火星另照 4/8、木星另照 5/9、土星另照 3/10（Parashari 标准特殊相位）；罗睺/计都仅对冲。
+function gocharaAspects(fromHouse,name){
+ const s=new Set([7]);
+ if(name==='火星'){s.add(4);s.add(8);}
+ else if(name==='木星'){s.add(5);s.add(9);}
+ else if(name==='土星'){s.add(3);s.add(10);}
+ return [...s].map(o=>((fromHouse-1+o-1)%12)+1);
+}
+const transit=v?.atChart;
+const activeDasha=dashas.find(d=>d.active)||null;
+const activeLordHouse=activeDasha?byName(activeDasha.lord)?.house??null:null;
+const transitRows=(transit?.planets||[]).map(p=>{
+ const signIdx=typeof p.signIndex==='number'?p.signIndex:houseOfSign(p.sign);
+ if(signIdx==null)return null;
+ const gh=((signIdx-lagnaIndex)%12+12)%12+1;           // 行运星落本命第几宫
+ const transitRetro=p.retro?`（${p.sign}，逆行）`:`（${p.sign}）`;
+ const theme=HOUSE_THEME[gh]||'—';
+ const asp=gocharaAspects(gh,p.name);
+ const hitsDashaLord=activeLordHouse&&gh===activeLordHouse;
+ const hitsAspect=activeLordHouse&&asp.includes(activeLordHouse);
+ let link='';
+ if(activeDasha&&hitsDashaLord)link=`<b>★正落当前${activeDasha.lord}大运主星本命宫（第${activeLordHouse}宫）</b>`;
+ else if(activeDasha&&hitsAspect)link=`<b>照拂当前${activeDasha.lord}大运主星本命宫（第${activeLordHouse}宫）</b>`;
+ return `<tr><td>${p.name}</td><td>${transitRetro}</td><td>第${gh}宫</td><td>${theme}</td><td>${link||'—'}</td></tr>`;
+}).filter(Boolean).join('');
+const transitHits=(transit?.planets||[]).filter(p=>{
+ const si=typeof p.signIndex==='number'?p.signIndex:houseOfSign(p.sign);
+ if(si==null||!activeLordHouse)return false;
+ const gh=((si-lagnaIndex)%12+12)%12+1;
+ return gh===activeLordHouse||gocharaAspects(gh,p.name).includes(activeLordHouse);
+}).length;
+const transitTime=transit?.utc||v?.at;
+const transitWhen=transitTime?new Date(transitTime).toISOString().replace('T',' ').slice(0,16):'所选时点';
+const gocharaIntro=transit?.planets?.length?[
+ `Gochara（行运）看的是「此刻天上的星，正照到你本命第几宫」。与前面的大运/小运不同——大运回答「这十年属于谁」，Gochara 回答「当下这几周，天上哪些力正在你哪一域活动」。本节取报告生成时点 ${transitWhen}（UTC）的九曜实时位置，对照你的本命上升${lagna}起算整宫。`,
+ `行运行星落本命某宫，传统读法是该宫所主之事此刻被「点亮」，主题更活跃、更值得投入注意力；但它不预示吉凶——同是行运土星过第 10 宫，有人是「扛责任的上升期」，有人是「被考核期」，取决于本命十宫状态与当下大运是否同主题。本节只陈述位置与联动，不下吉凶判断。`,
+ activeDasha?`联动锚点：你当前处于【${activeDasha.lord}大运】，其主星${activeDasha.lord}本命落在第${activeLordHouse}宫（${HOUSE_THEME[activeLordHouse]||'—'}）。当某颗行运行星正好行经第${activeLordHouse}宫（★标注），或按古典整宫 drishti 照拂第${activeLordHouse}宫（对冲人皆有之；火星另照 4/8、木星另照 5/9、土星另照 3/10），即「大运主题被行运点燃」的高敏感时刻。`:`当前大运数据不可用，故仅列行运落宫，不作大运联动。`
+]:['行运盘数据待排盘后生成。'];
+const gocharaSummary=transit?.planets?.length?`本时点九曜中，有 ${transitHits} 颗正与大运主星${activeDasha?activeDasha.lord:''}宫位产生联动。行运是短周期信号，宜与大运（十年之约）、小运（一两年波段）三层合看：三层同指一域时，该领域此刻最值得投入注意力；三层指向不一，则各自按其周期强度分别处理。`:'';
+const GOCHARA_TABLE_HTML=`<table class="rpt-table rpt-gochara"><thead><tr><th>行运星</th><th>当前星座</th><th>落本命宫</th><th>宫位主题</th><th>大运联动</th></tr></thead><tbody>${transitRows}</tbody></table>`;
+const gocharaSec=[...gocharaIntro];
+if(gocharaSummary)gocharaSec.push(gocharaSummary);
+gloss['Gochara']='行运：行星此刻在天空的实时位置，对照本命上升起整宫落宫，看当下哪些生活领域正被「点亮」；短周期信号，须与大运/小运合看';
+gloss['整宫制 Gochara']='行运行星按其所在星座相对本命上升星座起算第几宫（非按行运盘自身上升），是 Parashari 标准过境口径';
+
+const sections=[
   {title:'一、上升与人生主轴',lines:overview},
   {title:'二、行星力量评级',lines:powerLines,table:powerTable},
   {title:'三、Shadbala 六力审计',lines:shadLines,table:shadTable},
@@ -493,6 +545,7 @@ const vsSec=vs?[
   {title:'十、分盘专项（十三盘 D2–D60）',lines:vargaSec,table:vargaTable},
   {title:'十一、十二宫力量审计（Bhava Bala）',lines:bhavaLines,table:bhavaTable},
   {title:'十二、岁运 Varshaphala（今年年度盘）',lines:vsSec},
+  {title:'十二b、Gochara 行运联动（当前九曜过境本命宫）',lines:gocharaSec,table:GOCHARA_TABLE_HTML},
   {title:'十三、Jaimini 派专项（Karaka·Chara Dasha·Arudha）',lines:jaiminiLines,table:jKTable,html:jDashaTable},
   {title:'十四、人生格局总结',lines:lifePattern}
  ];

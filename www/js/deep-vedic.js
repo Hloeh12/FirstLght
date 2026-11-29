@@ -239,7 +239,39 @@ const shadLines=shad?[
  `位次与参考线交叉读：${shadAllUnder?'本盘整体低于参考线（量纲差异），位次是唯一可靠的横向刻度——把前三名当资源入口、后三名当预约补短板。':`${shad.rows.filter(r=>r.rank>=5&&r.meets).map(r=>r.name).length?`${shad.rows.filter(r=>r.rank>=5&&r.meets).map(r=>r.name).join('、')} 位次靠后但已过参考线——所主领域仍可用，只是不如头部星省力。`:''}${shadUnder.filter(r=>r.rank<=3).length?`${shadUnder.filter(r=>r.rank<=3).map(r=>r.name).join('、')} 排名靠前却未过参考线——说明全盘整体偏低，宜从命格与大运借势，不宜单靠某一颗星。`:''}${!shadUnder.length&&!shad.rows.filter(r=>r.rank>=5&&r.meets).length?'本盘位次与参考线一致，按排名调度即可。':''}`}`,
  `读法：力量强而所主宫位一般的星，是「有余力可调用的资源」；力量弱而所主宫位关键的星，是「必须提前布防的短板」。两者合看，才是完整的资源调度图。`,
  `口径：${shad.method}`
-]:['Shadbala 数据待排盘后生成。'];
+ ]:['Shadbala 数据待排盘后生成。'];
+
+/* 三附、Graha Yuddha（行星战）专项
+ * 口径：水星/金星/火星/木星/土星两两经度差 <1° 即入战（Parashari 标准）。
+ * 经度高者胜、低者败——胜者力量增强、败者所主宫位被遮蔽削弱。太阳月亮罗计不参与。
+ * 只陈述结构位置（谁与谁战、谁胜谁败、败者所主宫），不给吉凶断言与分数。 */
+const WAR_PLANETS=['火星','水星','木星','金星','土星'];
+const WAR_ORDER=['火星','水星','木星','金星','土星','罗睺','计都','太阳','月亮'];
+const warPairs=[];
+for(let i=0;i<planets.length;i++)for(let j=i+1;j<planets.length;j++){
+ const a=planets[i],b=planets[j];
+ if(!WAR_PLANETS.includes(a.name)||!WAR_PLANETS.includes(b.name))continue;
+ const sep=Math.abs(((a.sid-b.sid+540)%360)-180);
+ if(sep<1){
+  const winner=a.sid>b.sid?a:b,loser=a.sid>b.sid?b:a;
+  warPairs.push({a,b,sep,winner,loser,winnerHouse:winner.house,loserHouse:loser.house});
+ }
+}
+const warRows=warPairs.map(w=>{
+ const wl=housesOfPlanet(w.loser.name).map(h=>`第${h}宫（${HOUSE_THEME[h]||HOUSE_THEME_ZH[h-1]}）`).join('、')||'无本命主管宫';
+ return `<tr><td>${w.a.name}</td><td>${w.b.name}</td><td>${w.sep.toFixed(2)}°</td><td><b>${w.winner.name}</b></td><td>${w.loser.name}</td><td>${wl}</td></tr>`;
+}).join('');
+const WAR_TABLE_HTML=warRows?`<table class="rpt-table rpt-war"><thead><tr><th>行星A</th><th>行星B</th><th>经度差</th><th>胜者</th><th>败者</th><th>败者所主宫</th></tr></thead><tbody>${warRows}</tbody></table>`:'';
+const warIntro=warPairs.length?[
+ `Graha Yuddha（行星战）是印占里最常被忽略、却极其关键的力量修正项：当两颗行星在天球上经度接近（本实现按 Parashari 标准口径，经度差小于 1°），它们被认为「打了一仗」。判法是经度高者胜、低者败——胜者的力量被强化，败者的力量被遮蔽削弱。`,
+ `【本盘战况】${warPairs.map(w=>`${w.a.name} 与 ${w.b.name} 经度仅差 ${w.sep.toFixed(2)}°，${w.winner.name}（经度更高）胜出，${w.loser.name} 战败`).join('；')}。战败的 ${warPairs.map(w=>w.loser.name).join('、')} 所主管的宫位——${warPairs.map(w=>housesOfPlanet(w.loser.name).map(h=>`第${h}宫（${HOUSE_THEME[h]||HOUSE_THEME_ZH[h-1]}）`).join('、')||'无本命主管宫').join('；')}——其事项更容易反复受阻、需要额外后天补强，不能只按行星自身的庙旺与 Shadbala 分数读。`,
+ `怎么用：行星战不是「凶」，而是「力量被重新分配」——胜者那颗星所主的主题此刻更有底气，败者那颗星所主的主题需要你投入更多意识去经营。尤其当战败星同时是命主星或大运主星时，其影响力被削弱这件事要格外留意。本节只陈述结构与联动，不下吉凶断言。`,
+ `口径：本实现按 Parashari 标准（经度差 <1° 入战、经度高者胜）识别战对；太阳、月亮、罗睺、计都不参与行星战。行星战只修正力量，不改变行星的庙旺、星宿与所主宫位归属。`
+]:[
+ `本盘未检出行星战（Graha Yuddha）——七曜中两两经度差均大于 1°，没有行星彼此遮蔽削弱。这是相对顺的配置：每颗星的 Shadbala 分数可直接对应其兑现能力，不需要做行星战的力量修正。`
+];
+gloss['Graha Yuddha']='行星战：两颗行星经度接近（<1°）即入战，经度高者胜、低者败——胜者力量强化、败者所主宫位被遮蔽削弱，是印占关键的力量修正项';
+gloss['行星战胜者']='行星战里经度更高的一方：其力量被强化，所主主题更有底气兑现';
 
 /* 三附、Ashtakavarga 八分点（SAV 校验位 337） */
 const astha=v?.ashtakavarga||null;
@@ -536,6 +568,7 @@ const sections=[
   {title:'一、上升与人生主轴',lines:overview},
   {title:'二、行星力量评级',lines:powerLines,table:powerTable},
   {title:'三、Shadbala 六力审计',lines:shadLines,table:shadTable},
+  {title:'三附、Graha Yuddha 行星战（力量修正）',lines:warIntro,table:WAR_TABLE_HTML||undefined},
   {title:'四、Ashtakavarga 八分点（SAV 337 校验）',lines:asthaLines,html:asthaHtml},
   {title:'五、Yoga 命格识别',lines:yogaSec},
   {title:'六、九曜逐星落宫详解',lines:[],html:planetSec},

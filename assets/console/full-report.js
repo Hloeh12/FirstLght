@@ -214,7 +214,7 @@ function composeSystemReport(state,names){
   return {cover,title:report.title,characters:charactersOf(report.sections),kind:'vedic',
    chartHtml:natal.vedic,chartTitle:'本命总览 · 印度占星 D1（终身不变）',
    chartCaption:'此为本命 D1 本命盘，终身不变；行运盘/返照盘随时点变化，请在「时点」Tab 按所选时间生成。',
-   lead:`Lahiri 恒星黄道 · 整宫制。上升 ${esc(v.lagna||'待定')}，九曜 ${(v.planets||[]).length} 颗，Vimshottari 大运 ${(v.dashas||[]).length} 段，命格 ${esc((report.yogas||[]).length)} 组成立${v.varshaphala?`，岁运盘 ${v.varshaphala.year} 年已起`:`''`}。全文十五章：上升主轴、行星力量评级、Shadbala 六力审计、Ashtakavarga 八分点、Yoga 命格、九曜落宫、大运逐运详批、小运细分、Yogini 八女神短周期运、十三盘专项（D2–D60）、十二宫力量审计、岁运 Varshaphala、Gochara 行运联动、Jaimini 派专项（Karaka·Chara Dasha·Arudha）、人生格局总结。`,
+   lead:`Lahiri 恒星黄道 · 整宫制。上升 ${esc(v.lagna||'待定')}，九曜 ${(v.planets||[]).length} 颗，Vimshottari 大运 ${(v.dashas||[]).length} 段，命格 ${esc((report.yogas||[]).length)} 组成立${v.varshaphala?`，岁运盘 ${v.varshaphala.year} 年已起`:`''`}。全文十六章：上升主轴、行星力量评级、Shadbala 六力审计、Graha Yuddha 行星战（力量修正）、Ashtakavarga 八分点、Yoga 命格、九曜落宫、大运逐运详批、小运细分、Yogini 八女神短周期运、十三盘专项（D2–D60）、十二宫力量审计、岁运 Varshaphala、Gochara 行运联动、Jaimini 派专项（Karaka·Chara Dasha·Arudha）、人生格局总结。`,
    body:sectionHtml(report),sections:report.sections};
  }
  if(system==='synastry'){

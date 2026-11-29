@@ -622,7 +622,7 @@ test('深挖v0.39：Jaimini Karaka 随盘变化 + AK/DK 落宫 + Chara Dasha 方
  assert.match(j.table,/rpt-jaimini/);
  assert.match(j.html,/rpt-charadasha/);
  assert.doesNotMatch(j.lines.join('')+j.table+j.html,/undefined|NaN|kaimini|creative|。。/,'不得有脏数据或双句号');
- assert.equal(rep.sections.length,15,'印占报告 15 章');
+ assert.equal(rep.sections.length,16,'印占报告 16 章');
 });
 
 test('深挖v0.40：Yogini 八女神运 8星36年 + 宿序+3取余起运 + 段连续 + 两路接线 + 报告第九章',async()=>{
@@ -669,7 +669,7 @@ test('深挖v0.40：Yogini 八女神运 8星36年 + 宿序+3取余起运 + 段�
  assert.match(ysec.html,/rpt-decades/);
  assert.match(ysec.lines.join(''),/宿序|取余|交叉验证/);
  assert.doesNotMatch(ysec.lines.join('')+ysec.table+ysec.html,/undefined|NaN|。。|待定待定|null/,'不得有脏数据');
- assert.equal(rep.sections.length,15,'印占报告 15 章');
+ assert.equal(rep.sections.length,16,'印占报告 16 章');
 });
 
 test('深挖v0.39：八字合婚用神↔忌神双向 + 日主强弱 + 相刑入 relOf',async()=>{

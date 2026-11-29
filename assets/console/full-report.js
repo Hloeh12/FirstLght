@@ -235,7 +235,7 @@ function composeSystemReport(state,names){
  return {cover,title:report.title,characters:charactersOf(report.sections),kind:'west',
   chartHtml:natal.west,chartTitle:'本命总览 · 西洋本命盘（终身不变）',
   chartCaption:'此为本命盘，终身不变；行运/次限/返照外圈随时点变化，请在「时点」Tab 按所选时间生成。',
-  lead:`太阳在${esc(w.planets?.find(p=>p.key==='sun')?.sign||'待定')}、月亮在${esc(w.planets?.find(p=>p.key==='moon')?.sign||'待定')}、上升${esc(ascText)}。全文五章：核心三要素、逐星解读、相位格局、盘面格局与元素失衡检测、领域速览——逐星成段、格局可核。`,
+  lead:`太阳在${esc(w.planets?.find(p=>p.key==='sun')?.sign||'待定')}、月亮在${esc(w.planets?.find(p=>p.key==='moon')?.sign||'待定')}、上升${esc(ascText)}。全文八章：核心三要素、逐星解读、十二宫逐宫解读（宫头×宫内星×宫主星）、相位格局、盘面格局与元素、所选时点行运触发点（星历实算）、业力轴（北交点/南交点：今生方向×惯性来处）、领域速览——逐星成段、格局可核。`,
   body:sectionHtml(report),sections:report.sections};
 }
 

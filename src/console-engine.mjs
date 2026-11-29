@@ -139,6 +139,14 @@ function pairReading({a,b,mode,config}){
   {key:'west',label:'情感三角',text:keyStars.core?.length?keyStars.top.text:keyStars.text}
  ];
  const report=pairReport({...base,summary},a.name||'当前案例',b.name||'第二人');
+ // v0.96.0：合盘行运触发（timing）——复用 pairPeriod 在「报告生成时点」算双方行运×对方本命的跨盘相位，
+ // 写进合盘深报告。静态合盘回答「两人契合结构如何」，这段回答「当下关系会被什么星触发」——补上时间维度。
+ // 只列可核的星历相位证据（行运星×对方本命星×相位×容许度），不虚构吉凶、不打分。
+ let pairTiming=null;
+ try{
+  const pp=pairPeriod({a,b,at:new Date().toISOString(),mode:'transit'});
+  pairTiming={at:pp.at,aOnB:pp.aOnB,bOnA:pp.bOnA};
+ }catch{/* 行运触发计算异常时静默跳过，不影响主报告 */}
  // v0.81.0 生辰合盘：双方八字详细对比数据（四柱十神/纳音/藏干/五行占比/命卦/日主），供前端「生辰合盘」分区渲染。
  const elementOf=p=>p?.stemElement||p?.element||'';
  const pillarRow=p=>({name:p.name,stem:p.stem,branch:p.branch,tenGod:p.tenGod,nayin:p.nayin,changsheng:p.changsheng,
@@ -156,7 +164,7 @@ function pairReading({a,b,mode,config}){
   strength:pro?.strength?.kind||''
  });
  const bazi={a:baziSide(ba),b:baziSide(bb)};
- return {...base,summary,report,bazi,compat};
+ return {...base,summary,report,bazi,compat,pairTiming};
 }
 /* v0.84.0：合盘时点专项——在给定时刻，双方各自出「本命 + 行运」双圈盘，
  * 并计算两对跨盘相位：A行运×B本命（A的当下星触发B的领域）与 B行运×A本命。

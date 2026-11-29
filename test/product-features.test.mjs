@@ -157,7 +157,7 @@ test('深度合盘：真实双盘驱动——五星对照/跨盘相位/八科化
  const result=localRequest('/api/synastry/chart',{a:BIRTH,b:B,mode:'synastry'});
  const {buildSynastryDeepReport}=await import('../www/js/deep-synastry.js');
  const r=buildSynastryDeepReport(result,'甲','乙');
- assert.equal(r.sections.length,9,'合盘应为九章（含八字合婚与紫微合盘）');
+ assert.equal(r.sections.length,10,'合盘应为十章（含八字合婚、紫微合盘与行运触发）');
  assert.ok(r.characters>=3000,'深度合盘应达 3000 字，实际 '+r.characters);
  const bmSec=r.sections.find(x=>x.title.includes('八字合婚专项')),zmSec=r.sections.find(x=>x.title.includes('紫微合盘'));
  assert.ok(bmSec&&zmSec,'应含八字合婚与紫微合盘两章');

@@ -228,6 +228,26 @@ export function buildSynastryDeepReport(result,aName,bName){
   `口径：${zm.method}`
  ]:['紫微合盘数据待排盘后生成，或任一方出生时辰不足——不做无依据的推断。'];
 
+ /* 九b、合盘行运触发（关系 timing）：静态合盘回答「两人契合结构如何」，这一节回答「当下关系会被什么星触发」。
+    数据来自 pairReading 内嵌的 pairTiming（报告生成时点双方行运×对方本命的跨盘相位），只列可核的星历相位证据，
+    不打分、不下吉凶断言。 */
+ const pt=r.pairTiming||null;
+ const cap=list=>[...list].sort((x,y)=>Math.abs(x.orb??9)-Math.abs(y.orb??9)).slice(0,8);
+ const phRole={0:'能量融合——同一主题被双方同时点亮',60:'轻协作——温和支持、可主动推进',90:'张力——该领域被推着动，须有意识地处理',120:'流动——顺水推舟、适合播种',180:'两极拉扯——互补也最需协商'};
+ const timingWhen=pt?.at?new Date(pt.at).toISOString().replace('T',' ').slice(0,16):null;
+ const aOnBList=pt?.aOnB?.length?cap(pt.aOnB):[];
+ const bOnAList=pt?.bOnA?.length?cap(pt.bOnA):[];
+ const timingLines=pt?(aOnBList.length||bOnAList.length?[
+  `合盘行运触发看的是「此刻天上的星，正如何照到你们两个人的本命盘」——与前面各章的静态契合结构不同，这一节是短周期信号，回答「当下这段时间，关系的哪个面向最活跃」。取报告生成时点 ${timingWhen}（UTC）双方各自的行运位置，逐一对照对方本命行星。`,
+  `【${A}的行运 → ${B}的本命】${aOnBList.map(x=>`${x.a}（行运）与${x.b}（本命）成${x.type}（容许 ${Number(x.orb).toFixed(2)}°）——${phRole[x.angle]||'按相位性质细读'}`).join('；')}。这是${A}当下的行运能量照到${B}身上时，最容易在你们之间显形的互动面向。`,
+  `【${B}的行运 → ${A}的本命】${bOnAList.map(x=>`${x.a}（行运）与${x.b}（本命）成${x.type}（容许 ${Number(x.orb).toFixed(2)}°）——${phRole[x.angle]||'按相位性质细读'}`).join('；')}。方向反过来：${B}当下的行运照到${A}身上时的触发面。两向合看，才是关系的完整 timing。`,
+  `怎么用：行运是短周期信号，宜与静态契合结构（前几章）合看——静态说「这两件事是你们关系的固有主题」，行运说「此刻哪一件正被点亮」。三层（静态契合 × 双方大运 × 当下行运）同指一域时，那段时间最值得投入注意力；指向不一则各按周期分别处理。行运不预示吉凶，只提示注意力该往哪里放。`
+ ]:[
+  `行运触发数据已生成，但报告生成时点双方未检出显著跨盘相位（或容许度内为空）。这不代表关系平淡，只说明此刻没有强触发——关系的日常质感仍以静态契合结构为主。`
+ ]):['合盘行运触发数据待排盘后生成（需双方完整出生资料）。'];
+ gloss['合盘行运触发']='报告生成时点双方行运×对方本命的跨盘相位：A 行运照 B 本命、B 行运照 A 本命双向对照，短周期关系 timing 信号';
+ gloss['行运']='行星此刻在天空的实时位置，对照本命盘看当下被点亮的领域；短周期信号，须与静态契合结构合看';
+
  const sections=[
   {title:'一、关系总览与读盘路线',lines:overview},
   {title:'二、日月金火水五星对照（互动模式）',lines:pairLines,html:pairSec},
@@ -237,6 +257,7 @@ export function buildSynastryDeepReport(result,aName,bName){
   {title:'六、八字干支互参（三镜合参）',lines:crossLines,table:crossTable},
   {title:'七、八字合婚专项（干支·十神·喜用·纳音）',lines:baziMatchLines},
   {title:'八、紫微合盘（命宫与夫妻宫互参）',lines:ziweiMatchLines},
+  {title:'八b、合盘行运触发（当下关系 timing）',lines:timingLines},
   {title:'九、关系经营指南',lines:advice}
  ];
  return {title:'双人合盘 · Synastry 深度详参',sections,glossary:gloss,kind:'synastry',

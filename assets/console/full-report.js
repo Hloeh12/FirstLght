@@ -224,7 +224,7 @@ function composeSystemReport(state,names){
   const otherName=syn.otherName||syn.name||otherCase?.name||'另一方';
   const report=withGlossary(buildSynastryDeepReport(result,profile.name,otherName));
   return {cover,title:report.title,characters:report.characters,kind:'synastry',
-   lead:`${esc(profile.name||'甲方')} 与 ${esc(otherName)} 的合盘：综合契合度 ${esc(result.fit?.percent??result.percent??'—')}%。全文九章：关系总览、日月金火五星对照、跨盘相位逐条详解、八科逐科化解、月亮星宿与 D9 互参、干支三镜合参、八字合婚专项、紫微合盘、经营指南——每组相位都写明「剧情怎么上演、怎么接招」。`,
+   lead:`${esc(profile.name||'甲方')} 与 ${esc(otherName)} 的合盘：综合契合度 ${esc(result.fit?.percent??result.percent??'—')}%。全文十章：关系总览、日月金火五星对照、跨盘相位逐条详解、八科逐科化解、月亮星宿与 D9 互参、干支三镜合参、八字合婚专项、紫微合盘、合盘行运触发（当下关系 timing）、经营指南——每组相位都写明「剧情怎么上演、怎么接招」。`,
    body:sectionHtml(report),sections:report.sections};
  }
  // west 及未知体系兜底：显式分支，避免未来新体系再误落本命模板

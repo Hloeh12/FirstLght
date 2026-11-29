@@ -237,7 +237,8 @@ try{
   await page.locator('[data-tab=insights]').click();assert((await page.locator('#screen').textContent()).includes('西洋'));
   await page.locator('[data-tab=chart]').click();
   assert(await page.getByRole('meter').count()>0);
-  assert((await page.locator('.energy-fill').first().evaluate(n=>getComputedStyle(n).backgroundImage)).includes('255, 119, 170'));
+  // v0.99.0 起能量条品牌渐变取自 liquid-violet.css：淡紫 #cdb9f5 → #a98cf0
+  assert((await page.locator('.energy-fill').first().evaluate(n=>getComputedStyle(n).backgroundImage)).includes('205, 185, 245'));
   await page.screenshot({path:'build/mobile-'+engine+'-western-'+width+'.png'});
   await page.locator('[data-wheel-focus="inner-sun"]').click();
   await page.locator('[data-wheel-card]:not([hidden])').waitFor();

@@ -66,7 +66,9 @@ jobs:
           cp index.html www/
           cp js/console.js www/js/
           rm -f www/js/rules.js www/js/deep-*.js
-          cp assets/console/design.css assets/console/liquid.css assets/console/credits.html www/assets/console/
+          # liquid-violet.css 是 v0.98.0 起的第三层样式表，index.html 直接引它；
+          # 漏拷会让下面「index.html 引用的资源必须存在」的校验直接红掉。
+          cp assets/console/design.css assets/console/liquid.css assets/console/liquid-violet.css assets/console/credits.html www/assets/console/
           xcodegen generate --spec project.yml
           xcodebuild -list -project FirstLight.xcodeproj
       - name: Build unsigned app
@@ -97,7 +99,7 @@ jobs:
           icon = info['CFBundleIcons']['CFBundlePrimaryIcon']
           assert icon.get('CFBundleIconName') == 'AppIcon', icon
           assert icon.get('CFBundleIconFiles'), icon
-          for name in ['index.html', 'js/console.js', 'assets/console/design.css', 'assets/console/liquid.css', 'assets/console/credits.html', 'PrivacyInfo.xcprivacy']:
+          for name in ['index.html', 'js/console.js', 'assets/console/design.css', 'assets/console/liquid.css', 'assets/console/liquid-violet.css', 'assets/console/credits.html', 'PrivacyInfo.xcprivacy']:
               assert (app / 'www' / name).exists() or (app / name).exists(), name
           html = (app / 'www/index.html').read_text()
           assert '/js/console.js' in html and 'rules.js' not in html, 'index must load only the compiled entry'

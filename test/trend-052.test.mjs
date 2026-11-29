@@ -99,5 +99,5 @@ test('v0.52.0 样式：年份轴不被拉伸、选中格不被全局粉底污染
  assert.match(css,/\.trend-axis \.ta\{[^}]*background:transparent!important/,'轴按钮须去掉全局底色');
  // 全局 button[aria-pressed=true] 是 !important 粉底，特异性高于单类 .cm-seg
  assert.match(css,/\.cyc-mini \.cm-seg,\.cyc-mini \.cm-seg\.on\{background:transparent!important/,'选中格须压掉全局粉底');
- assert.match(css,/\.trend-svg \.tbase\{stroke:rgba\(120,52,84,\.42\);stroke-width:1;stroke-dasharray:3 3\}/,'本命基准线须为虚线');
+ assert.match(css,/\.trend-svg \.tbase\{stroke:rgba\(83,52,120,\.42\);stroke-width:1;stroke-dasharray:3 3\}/,'本命基准线须为虚线');
 });

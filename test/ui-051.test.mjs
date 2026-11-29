@@ -59,7 +59,7 @@ test('v0.51.0 弹层可读性：sheet 改为不透明，遮罩加深',async()=>{
  const css=await read('../assets/console/liquid.css');
  // design.css 里 .sheet.liquid-glass 有 !important 的 0.84 透明底，必须用同等选择器压制
  assert.match(css,/\.sheet\.liquid-glass,\.drawer\.liquid-glass,\.sheet,\.drawer,dialog#termSheet\{\n[\s\S]{0,200}background:linear-gradient\(180deg,#fffdfe 0%,#fff6fa 100%\)!important/,'弹层须为不透明底（玻璃感交给高光与阴影）');
- assert.match(css,/\.sheet::backdrop,\.drawer::backdrop\{background:rgba\(72,26,46,\.34\)!important\}/,'遮罩须加深，避免下层文字抢注意力');
+ assert.match(css,/\.sheet::backdrop,\.drawer::backdrop\{background:rgba\(47,26,72,\.34\)!important\}/,'遮罩须加深，避免下层文字抢注意力');
 });
 
 test('v0.51.0 洞见阅读节奏：摘要卡 / 六维列表 / 深度折叠 / 主行动四级',async()=>{

@@ -326,9 +326,9 @@ test('视觉杂质清理：出生表单复选框用粉色主题自定义样式�
  const liquid=await read('../assets/console/liquid.css');
  assert.match(liquid,/#birthForm \.checks label input\[type=checkbox\]\{[\s\S]{0,200}appearance:none;-webkit-appearance:none/,
   '复选框须自定义外观（去掉系统默认描边）');
- assert.match(liquid,/#birthForm \.checks label input\[type=checkbox\]\{[\s\S]{0,300}border:1\.5px solid #ff4f8b!important/,
+ assert.match(liquid,/#birthForm \.checks label input\[type=checkbox\]\{[\s\S]{0,300}border:1\.5px solid #7c5cd6!important/,
   '复选框未选中边框须为品牌粉，去掉黑色描边');
- assert.match(liquid,/#birthForm \.checks label input\[type=checkbox\]:checked\{background:#ff4f8b!important/,
+ assert.match(liquid,/#birthForm \.checks label input\[type=checkbox\]:checked\{background:#7c5cd6!important/,
   '选中态须粉色填充');
  assert.match(liquid,/#birthForm \.checks label input\[type=checkbox\]:checked::after/,'选中态须白色对勾');
  // v0.49.0：6px 亮粉滚动条改为完全隐藏（滚动能力不变），它是整屏最扎眼的杂质。

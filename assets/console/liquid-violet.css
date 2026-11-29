@@ -1,0 +1,532 @@
+/* ============================================================
+   Liquid Violet —— 液态紫罗兰精修层（v1.0.0 / 0.98.0）
+   ------------------------------------------------------------
+   定位：叠在 design.css → liquid.css 之后的第三层，只做「视觉精修」，
+   不改任何布局尺寸与交互逻辑，出问题删掉这个 link 即可整体回退。
+
+   设计口径（对齐参考稿）：
+   1. 底色：淡紫罗兰渐变 + 三处柔光团，替代原来的近白灰底
+   2. 卡片：24px 圆角 + 玻璃双缘高光 + 紫调投影（不再用灰黑投影）
+   3. 按钮：一律胶囊（999px），主按钮 = 紫渐变 + 白字 + 外发光
+   4. 标签：淡紫胶囊 chip，圆角 999px，不与四化/五行色抢语义
+   5. 面板：底部抽屉 28px 顶圆角 + 抓握条 + 磨砂
+   6. 悬空导航：磨砂胶囊 + 淡紫选中胶囊 + 柔光投影
+
+   红线：五行五色（木绿/火红/土黄/金灰/水蓝）与四化徽标色不动。
+   ============================================================ */
+
+:root{
+  /* 品牌紫（与 design.css 的 --brand 同源，这里给局部短名便于书写） */
+  --lv-1:#7c5cd6;
+  --lv-2:#a98cf0;
+  --lv-3:#4a2e9e;
+  --lv-soft:#b9a3f2;
+
+  /* 底色 / 文字 */
+  --lv-wash:#f4f0fd;
+  --lv-wash-2:#eae2fb;
+  --lv-ink:#241f33;
+  --lv-ink-2:#5d5473;
+  --lv-muted:#8d86a3;
+
+  /* 线 / 影 */
+  --lv-line:rgba(124,92,214,.16);
+  --lv-line-soft:rgba(124,92,214,.10);
+  --lv-shadow:0 18px 40px -24px rgba(74,46,158,.36),0 4px 12px -8px rgba(36,31,51,.06);
+  --lv-shadow-sm:0 8px 20px -14px rgba(74,46,158,.34);
+  --lv-glow:0 10px 22px -10px rgba(124,92,214,.58);
+
+  /* 圆角 / 缓动 */
+  --lv-r-card:24px;
+  --lv-r-tile:20px;
+  --lv-r-pill:999px;
+  --lv-spring:cubic-bezier(.34,1.56,.64,1);
+}
+
+/* ---------- 1) 页面底色：淡紫罗兰 + 柔光团 ---------- */
+body{
+  background:
+    radial-gradient(ellipse 72% 44% at 10% 2%,rgba(169,140,240,.30),transparent 62%),
+    radial-gradient(ellipse 62% 38% at 94% 16%,rgba(213,199,245,.42),transparent 64%),
+    radial-gradient(ellipse 74% 46% at 50% 104%,rgba(196,170,255,.24),transparent 68%),
+    linear-gradient(180deg,#fcfaff 0%,#f5f0fd 40%,#efe9fb 100%);
+  background-attachment:fixed;
+}
+body::before{
+  /* 原有极光层保留，只压低亮度，避免与新版底色打架 */
+  opacity:.55;
+}
+
+/* ---------- 2) 卡片：玻璃 + 紫调投影 ---------- */
+.card:not(.rpt-doc):not(.zi-board):not(.snap-zi-cell),
+.liquid-glass:not(.sheet):not(.drawer){
+  border-radius:var(--lv-r-card)!important;
+  background:linear-gradient(168deg,rgba(255,255,255,.84) 0%,rgba(250,247,255,.66) 100%)!important;
+  border:1px solid rgba(255,255,255,.88)!important;
+  box-shadow:
+    var(--lv-shadow),
+    inset 0 1.5px 0 rgba(255,255,255,.98),
+    inset 0 -1px 0 rgba(124,92,214,.10)!important;
+  backdrop-filter:blur(20px) saturate(172%);
+  -webkit-backdrop-filter:blur(20px) saturate(172%);
+}
+/* 卡片顶缘镜面光：只保留一条，原来的斜向大高光会糊住文字 */
+.card:not(.rpt-doc)::after{
+  background:linear-gradient(180deg,rgba(255,255,255,.42),transparent 34%)!important;
+  mix-blend-mode:normal!important;
+}
+
+/* ---------- 3) 按钮：一律胶囊 ----------
+   胶囊只适用于单行控件。多行的「卡片式按钮」（时点体系卡、抽屉行、交易卡）
+   必须排除，否则宽高接近时会被拉成椭圆——所以这里把它们全部写进 :not() 链，
+   而不是另写一条覆盖规则（:not() 链的优先级更高，覆盖写不住）。 */
+button:not(.mod-item):not(.term):not(.rpt-toc-item):not(.pair-toc-item):not(.zi-annual):not(.period-sys):not(.period-mode):not(.period-cta):not(.period-control):not(.drawer-case):not(.case-card):not(.rail-grid){
+  border-radius:var(--lv-r-pill)!important;
+  transition:transform .18s var(--lv-spring),box-shadow .2s ease,filter .2s ease;
+}
+button:not(.mod-item):not(.term):active{
+  transform:scale(.96);
+}
+
+/* 例外：多行卡片式按钮用瓦片圆角 */
+.period-sys,.period-mode,.period-cta,.period-control,.drawer-case,.case-card,
+.bazi-flow-picker,.civil-picker>summary{
+  border-radius:var(--lv-r-tile)!important;
+}
+.time-row button{
+  border-radius:16px!important;
+}
+
+/* 主按钮：紫渐变 + 白字（原为深紫字，压在紫渐变上对比不足） */
+.primary{
+  background:linear-gradient(135deg,#9a7bea 0%,#7c5cd6 58%,#6f4fd0 100%)!important;
+  color:#fff!important;
+  border:1px solid rgba(255,255,255,.34)!important;
+  font-weight:700!important;
+  box-shadow:var(--lv-glow),inset 0 1px 0 rgba(255,255,255,.42)!important;
+  text-shadow:0 1px 1px rgba(58,34,120,.24);
+}
+.primary:active{filter:brightness(.96)}
+
+/* 次级按钮：磨砂白胶囊（同样排除卡片式按钮，避免把它们的紫描边刷白） */
+button:not(.primary):not(.mod-item):not(.term):not(.rpt-toc-item):not(.pair-toc-item):not(.period-sys):not(.period-mode):not(.period-cta):not(.period-control):not(.drawer-case):not(.case-card){
+  border-color:rgba(255,255,255,.9)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 2px 8px -6px rgba(74,46,158,.28);
+}
+
+/* 顶部栏圆形图标按钮 */
+#appTopBar button.icon{
+  border-radius:var(--lv-r-pill)!important;
+  background:rgba(255,255,255,.72)!important;
+  border:1px solid rgba(255,255,255,.9)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 4px 12px -8px rgba(74,46,158,.4);
+}
+
+/* ---------- 4) 分段控件：胶囊 + 白色浮起选中段 ---------- */
+.segments{
+  border-radius:var(--lv-r-pill)!important;
+  background:rgba(124,92,214,.08)!important;
+  padding:3px!important;
+  box-shadow:inset 0 1px 2px rgba(74,46,158,.10),inset 0 0 0 1px rgba(255,255,255,.5);
+  backdrop-filter:blur(16px) saturate(160%);
+  -webkit-backdrop-filter:blur(16px) saturate(160%);
+}
+.segments button{
+  border-radius:var(--lv-r-pill)!important;
+  color:var(--lv-ink-2);
+  font-weight:600;
+}
+.segments button[aria-pressed=true]{
+  background:linear-gradient(180deg,#ffffff,#f7f3ff)!important;
+  color:var(--lv-3)!important;
+  box-shadow:0 4px 10px -6px rgba(74,46,158,.5),inset 0 1px 0 #fff;
+}
+
+/* ---------- 5) 标签 chip：淡紫胶囊 ---------- */
+.chip{
+  border-radius:var(--lv-r-pill)!important;
+  background:rgba(124,92,214,.10)!important;
+  border:1px solid rgba(124,92,214,.18)!important;
+  color:#5b3ea8!important;
+  font-weight:600!important;
+  letter-spacing:.01em;
+}
+
+/* ---------- 6) 模块面板：彩色淡底瓦片 ---------- */
+#moduleSheet .mod-item{
+  border-radius:var(--lv-r-tile)!important;
+  background:rgba(255,255,255,.72)!important;
+  border:1px solid rgba(255,255,255,.9)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.95),0 6px 16px -12px rgba(74,46,158,.4);
+}
+#moduleSheet .mod-ico{
+  border-radius:14px!important;
+  background:rgba(124,92,214,.10)!important;
+  color:#6a4ac4!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.8);
+}
+/* 分组按序上淡色：紫 / 杏 / 粉 / 青 / 蓝，让面板有色彩层次而不刺眼 */
+#moduleSheet .mod-group:nth-of-type(1) .mod-ico{background:rgba(124,92,214,.12)!important;color:#6a4ac4!important}
+#moduleSheet .mod-group:nth-of-type(2) .mod-ico{background:rgba(217,152,96,.14)!important;color:#9a6230!important}
+#moduleSheet .mod-group:nth-of-type(3) .mod-ico{background:rgba(214,110,150,.13)!important;color:#a44a72!important}
+#moduleSheet .mod-group:nth-of-type(4) .mod-ico{background:rgba(64,160,158,.13)!important;color:#2f7d7b!important}
+#moduleSheet .mod-group:nth-of-type(5) .mod-ico{background:rgba(92,132,214,.13)!important;color:#3d5fa8!important}
+#moduleSheet .mod-item[aria-pressed=true]{
+  background:linear-gradient(150deg,#8b6ae8,#6f4fd0)!important;
+  border-color:rgba(255,255,255,.42)!important;
+  box-shadow:var(--lv-glow),inset 0 1px 0 rgba(255,255,255,.4)!important;
+}
+#moduleSheet .mod-item[aria-pressed=true] .mod-ico{
+  background:rgba(255,255,255,.22)!important;
+  color:#fff!important;
+}
+#moduleSheet .mod-item[aria-pressed=true] .mod-name{color:#fff!important}
+
+/* ---------- 7) 底部抽屉 / 侧边抽屉：磨砂 + 大顶圆角 ---------- */
+.sheet{
+  border-radius:28px 28px 0 0!important;
+  background:linear-gradient(180deg,rgba(255,255,255,.94) 0%,rgba(247,242,255,.90) 52%,rgba(242,236,252,.92) 100%)!important;
+  border:1px solid rgba(255,255,255,.92)!important;
+  border-bottom:0!important;
+  box-shadow:0 -18px 44px -20px rgba(74,46,158,.34),inset 0 1px 0 rgba(255,255,255,.98)!important;
+  backdrop-filter:blur(28px) saturate(180%)!important;
+  -webkit-backdrop-filter:blur(28px) saturate(180%)!important;
+}
+.sheet-grip{
+  width:40px!important;height:5px!important;
+  border-radius:var(--lv-r-pill)!important;
+  background:rgba(124,92,214,.28)!important;
+  margin:2px auto 12px!important;
+}
+.drawer{
+  border-radius:0 24px 24px 0!important;
+  background:linear-gradient(180deg,rgba(255,255,255,.95) 0%,rgba(247,242,255,.92) 54%,rgba(242,236,252,.94) 100%)!important;
+  border:1px solid rgba(255,255,255,.92)!important;
+  box-shadow:14px 0 44px -22px rgba(74,46,158,.4)!important;
+  backdrop-filter:blur(28px) saturate(180%)!important;
+  -webkit-backdrop-filter:blur(28px) saturate(180%)!important;
+}
+.sheet::backdrop,.drawer::backdrop{
+  background:rgba(74,46,158,.26)!important;
+  backdrop-filter:blur(6px) saturate(120%)!important;
+  -webkit-backdrop-filter:blur(6px) saturate(120%)!important;
+}
+
+/* 抽屉内的「分组行」列表：整组圆角卡片 */
+.case-group-title,.sheet-body h4{
+  color:#6a4ac4!important;
+  letter-spacing:.06em;
+}
+
+/* 抽屉里的折叠分组（快捷档案库 / 推运时空 …）：圆角瓦片 + 自绘箭头 */
+.drawer-accordion details{
+  border-radius:18px!important;
+  background:rgba(255,255,255,.74)!important;
+  border:1px solid rgba(255,255,255,.92)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.98),0 6px 16px -14px rgba(74,46,158,.5);
+  transition:background .18s ease;
+}
+.drawer-accordion details[open]{
+  background:rgba(255,255,255,.9)!important;
+}
+.drawer-accordion summary{
+  list-style:none;
+  display:flex;align-items:center;gap:8px;
+  padding:9px 12px!important;
+  border-radius:14px!important;
+  font-weight:650!important;
+  color:var(--lv-ink)!important;
+}
+.drawer-accordion summary::-webkit-details-marker{display:none}
+.drawer-accordion summary::before{
+  content:"";flex:none;width:7px;height:7px;
+  border-right:1.8px solid rgba(124,92,214,.72);
+  border-bottom:1.8px solid rgba(124,92,214,.72);
+  transform:rotate(-45deg);
+  transition:transform .22s var(--lv-spring);
+}
+.drawer-accordion details[open]>summary::before{transform:rotate(45deg)}
+.drawer-accordion summary:active{background:rgba(124,92,214,.07)}
+
+/* ---------- 8) 设置面板：分组白卡 + 紫色分组标题 ---------- */
+.cfg-card{
+  border-radius:var(--lv-r-tile)!important;
+  background:rgba(255,255,255,.74)!important;
+  border:1px solid rgba(255,255,255,.92)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.98),0 8px 20px -16px rgba(74,46,158,.4);
+}
+.cfg-row{
+  border-radius:14px!important;
+}
+.cfg-row:active{background:rgba(124,92,214,.08)!important}
+
+/* ---------- 8b) 案例卡片：淡紫瓦片 + 选中描边 ---------- */
+.case-card{
+  border-radius:var(--lv-r-tile)!important;
+  background:linear-gradient(160deg,rgba(255,255,255,.86),rgba(246,241,255,.72))!important;
+  border:1px solid rgba(255,255,255,.92)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.98),0 8px 20px -16px rgba(74,46,158,.45)!important;
+  transition:transform .2s var(--lv-spring),box-shadow .2s ease;
+}
+.case-card:active{transform:scale(.985)}
+.case-card.active{
+  outline:2px solid rgba(124,92,214,.55)!important;
+  outline-offset:-2px;
+  box-shadow:var(--lv-shadow-sm),inset 0 1px 0 rgba(255,255,255,.98)!important;
+}
+
+/* ---------- 9) 悬空底部导航：磨砂胶囊 + 淡紫选中 ---------- */
+.liquid-bottom-nav{
+  border-radius:var(--lv-r-pill)!important;
+  background:linear-gradient(180deg,rgba(255,255,255,.86),rgba(248,244,255,.78))!important;
+  border:1px solid rgba(255,255,255,.92)!important;
+  box-shadow:0 16px 38px -18px rgba(74,46,158,.42),inset 0 1px 0 rgba(255,255,255,.98)!important;
+  backdrop-filter:blur(26px) saturate(185%)!important;
+  -webkit-backdrop-filter:blur(26px) saturate(185%)!important;
+}
+.tab-liquid-pill{
+  border-radius:var(--lv-r-pill)!important;
+  background:linear-gradient(135deg,#9a7bea,#7c5cd6)!important;
+  box-shadow:var(--lv-glow),inset 0 1px 0 rgba(255,255,255,.42)!important;
+}
+.nav-tab-item{color:var(--lv-muted)}
+.nav-tab-item.active,.nav-tab-item[aria-selected=true]{color:var(--lv-3)}
+
+/* 导航文字：design.css:1521 用 .nav-tab-item .tab-* 的 !important 深墨色定死，
+   暗色下直接沉进深底看不见。这里用 ID 前缀提高权重统一接管（亮/暗两套）。 */
+#bottomNav .nav-tab-item .tab-icon{color:rgba(93,84,115,.72)!important}
+#bottomNav .nav-tab-item .tab-label{color:rgba(93,84,115,.84)!important}
+#bottomNav .nav-tab-item.active .tab-icon,
+#bottomNav .nav-tab-item.active .tab-label{color:#fff!important}
+body.dark #bottomNav .nav-tab-item .tab-icon{color:rgba(226,219,244,.48)!important}
+body.dark #bottomNav .nav-tab-item .tab-label{color:rgba(226,219,244,.66)!important}
+body.dark #bottomNav .nav-tab-item.active .tab-icon,
+body.dark #bottomNav .nav-tab-item.active .tab-label{color:#fff!important}
+
+/* 底部体系切换（模块 / 当前体系）也做成胶囊 */
+#chartSystemSwitch button,#chartSystemSwitch .rail-grid{
+  border-radius:var(--lv-r-pill)!important;
+  background:rgba(255,255,255,.8)!important;
+  border:1px solid rgba(255,255,255,.92)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.98),0 6px 16px -12px rgba(74,46,158,.5);
+}
+
+/* ---------- 10) 盘面与表格：轻微柔化，不改语义色 ---------- */
+.bazi-board{border-radius:var(--lv-r-card)!important;box-shadow:var(--lv-shadow)!important}
+.rpt-table{border-radius:16px!important}
+
+/* ---------- 11) 暗色模式同步 ---------- */
+body.dark{
+  --lv-wash:#1b1729;
+  --lv-wash-2:#241d38;
+  --lv-ink:#efeaf9;
+  --lv-ink-2:#c9c0e0;
+  --lv-muted:#9d94b8;
+  --lv-line:rgba(185,163,242,.20);
+  --lv-shadow:0 18px 40px -22px rgba(0,0,0,.7);
+  background:
+    radial-gradient(ellipse 72% 44% at 10% 2%,rgba(124,92,214,.28),transparent 62%),
+    radial-gradient(ellipse 62% 38% at 94% 16%,rgba(90,61,173,.30),transparent 64%),
+    linear-gradient(180deg,#191527 0%,#141120 100%)!important;
+  background-attachment:fixed;
+}
+body.dark .card:not(.rpt-doc):not(.zi-board):not(.snap-zi-cell),
+body.dark .liquid-glass:not(.sheet):not(.drawer){
+  /* 不透明：深色卡若留 alpha，深色页面上任何浅色图层都会透上来发白 */
+  background:linear-gradient(168deg,#332b49 0%,#262035 58%,#221c30 100%)!important;
+  border-color:rgba(255,255,255,.10)!important;
+  box-shadow:0 18px 40px -22px rgba(0,0,0,.8),inset 0 1px 0 rgba(255,255,255,.10)!important;
+}
+/* #screen 下的卡片走 ID 级规则（--glass-card），这里同深度改为不透明深底 */
+body.dark #screen .card,body.dark #screen article.card,body.dark #screen section.card,
+body.dark #screen .card.liquid-glass{
+  background:linear-gradient(168deg,#332b49 0%,#262035 58%,#221c30 100%)!important;
+  border-color:rgba(255,255,255,.10)!important;
+}
+body.dark .sheet,
+body.dark .drawer{
+  background:linear-gradient(180deg,rgba(38,31,56,.96),rgba(28,23,44,.94))!important;
+  border-color:rgba(255,255,255,.12)!important;
+}
+body.dark .chip{
+  background:rgba(185,163,242,.14)!important;
+  border-color:rgba(185,163,242,.24)!important;
+  color:#cdbcf3!important;
+}
+body.dark .segments{background:rgba(255,255,255,.06)!important}
+body.dark .segments button[aria-pressed=true]{
+  background:linear-gradient(180deg,#4a3d6b,#3a2f56)!important;
+  color:#efeaf9!important;
+}
+body.dark #moduleSheet .mod-item{
+  background:rgba(255,255,255,.06)!important;
+  border-color:rgba(255,255,255,.10)!important;
+}
+/* 暗色下选中瓦片仍须是实心紫（上面那条暗色底会把选中态一起压掉） */
+body.dark #moduleSheet .mod-item[aria-pressed=true]{
+  background:linear-gradient(150deg,#8b6ae8,#6f4fd0)!important;
+  border-color:rgba(255,255,255,.26)!important;
+  box-shadow:0 10px 24px -12px rgba(124,92,214,.7),inset 0 1px 0 rgba(255,255,255,.3)!important;
+}
+body.dark #moduleSheet .mod-name{color:#d8d2e8!important}
+body.dark .liquid-bottom-nav{
+  background:linear-gradient(180deg,rgba(40,33,60,.92),rgba(28,23,44,.9))!important;
+  border-color:rgba(255,255,255,.12)!important;
+}
+/* 暗色下导航文字必须提亮：design.css 的 .nav-tab-item 用的是浅色版墨色，
+   在深底上只剩 50% 透明的灰，几乎读不出来。这里用 ID 级权重压回去。 */
+body.dark #bottomNav .nav-tab-item,body.dark .liquid-bottom-nav .nav-tab-item{color:rgba(226,219,244,.62)!important}
+body.dark #bottomNav .nav-tab-item.active,body.dark .liquid-bottom-nav .nav-tab-item.active{color:#fff!important}
+/* 玻璃扫光在深色下会把底栏提亮成灰白，压到很低才保持「深色玻璃」 */
+body.dark #appTopBar::before,body.dark #bottomNav::before{opacity:.14!important}
+body.dark #bottomNav,body.dark .liquid-bottom-nav,body.dark .dock-rail{
+  background:linear-gradient(180deg,rgba(40,33,60,.94) 0%,rgba(26,21,42,.94) 100%)!important;
+  border-color:rgba(255,255,255,.10)!important;
+}
+body.dark #appTopBar button.icon{
+  background:rgba(255,255,255,.08)!important;
+  border-color:rgba(255,255,255,.14)!important;
+}
+body.dark .cfg-card{background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.10)!important}
+/* 设置项行本身不要再叠一层浅底，否则整页变成一摞灰胶囊 */
+body.dark .cfg-row{
+  background:transparent!important;
+  border-color:rgba(255,255,255,.07)!important;
+  color:#e9e3f6!important;
+}
+/* design.css 的 small/.muted/.thin 是浅色模式的灰（#6f6a70），深底上几乎看不见 */
+body.dark small,body.dark .muted,body.dark .thin,body.dark .cfg-row small{color:#a89fbe!important}
+
+/* 暗色下的次级按钮：design.css 的全局 button 是白底 !important，
+   深色页面里会变成一块块刺眼白砖，这里统一压成半透明白。 */
+body.dark button:not(.primary):not(.term):not(.rpt-toc-item):not(.pair-toc-item):not(.mod-item):not(.cfg-row){
+  background:rgba(255,255,255,.08)!important;
+  border-color:rgba(255,255,255,.14)!important;
+  color:#e9e3f6!important;
+}
+/* 抽屉折叠分组同理 */
+body.dark .drawer-accordion details{
+  background:rgba(255,255,255,.06)!important;
+  border-color:rgba(255,255,255,.12)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08)!important;
+}
+/* 一批「白色半透明衬底」的小元件：.55/.6 的白叠在深色卡上会变成一片浅灰，
+   这是深色页面最常见的「脏白块」来源，统一换成半透明白只在浅色模式用。 */
+body.dark .vr-lines li,
+body.dark .rpt-toc-item,
+body.dark .pair-toc-item,
+body.dark .timeline{
+  background:rgba(255,255,255,.06)!important;
+  border-color:rgba(255,255,255,.10)!important;
+  color:#ddd6ec!important;
+}
+/* 底部体系胶囊的磨砂背板 */
+body.dark .dock-rail::before{
+  background:linear-gradient(180deg,rgba(32,26,46,.94),rgba(22,18,34,.9))!important;
+  border-color:rgba(255,255,255,.10)!important;
+}
+body.dark .rail button,
+body.dark .rail-scroll>button{
+  background:rgba(255,255,255,.07)!important;
+  border-color:rgba(255,255,255,.12)!important;
+  color:#ddd6ec!important;
+}
+body.dark .drawer-accordion details[open]{background:rgba(255,255,255,.09)!important}
+body.dark .drawer-accordion summary{color:#e9e3f6!important}
+body.dark #chartSystemSwitch button,body.dark #chartSystemSwitch .rail-grid{
+  background:rgba(255,255,255,.08)!important;
+  border-color:rgba(255,255,255,.12)!important;
+  color:#e3dcf3!important;
+}
+
+/* ---------- 11b) 暗色盘面修正 ----------
+   design.css 里有一批「提升可读性」的盘面文字色（.zi-star / .zi-foot / .zi-age …）
+   带 !important 且没做暗色分支，深色页面上就变成深字压深底、几乎读不出来。
+   难点在权重：原规则多为 `.zi-board .zi-cell .zi-assist .zi-star .term` 这种 4~5 层链，
+   所以这里的覆盖必须给出同等或更深的选择器，单靠 body.dark + 类名压不住。 */
+body.dark .zi-cell{background:linear-gradient(168deg,rgba(48,40,66,.90),rgba(37,31,53,.86))!important}
+body.dark .zi-center{background:rgba(40,33,58,.82)!important}
+body.dark .zi-cell .zi-foot{
+  background:linear-gradient(180deg,rgba(255,255,255,0),rgba(120,100,170,.16))!important;
+  border-top-color:rgba(255,255,255,.10)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.06)!important;
+}
+body.dark .zi-board .zi-cell .zi-star,
+body.dark .zi-board .zi-cell .zi-star .term,
+body.dark .zi-board .zi-cell .zi-assist,
+body.dark .zi-board .zi-cell .zi-assist .zi-star,
+body.dark .zi-board .zi-cell .zi-assist .zi-star .term,
+body.dark .zi-board .zi-cell .zi-assist .term{color:#d8d1e9!important}
+body.dark .zi-board .zi-cell .zi-star.primary-star{color:#fff!important}
+body.dark .zi-board .zi-cell .zi-star.primary-star:nth-of-type(2){color:#f0d8a6!important}
+body.dark .zi-board .zi-cell .zi-star.primary-star small{color:#c4bbdb!important}
+body.dark .zi-board .zi-cell .zi-foot,
+body.dark .zi-board .zi-cell .zi-foot .term,
+body.dark .zi-board .zi-cell .zi-palace-line .term{color:#cdc5e0!important}
+body.dark .zi-board .zi-annual,
+body.dark .zi-board .zi-annual .term,
+body.dark .zi-board .zi-cell .zi-age,
+body.dark .zi-board .zi-cell .zi-age span,
+body.dark .zi-board .zi-cell .zi-age small{color:rgba(203,193,224,.72)!important}
+body.dark .zi-board .zi-cell .zi-flow{color:#cdbcf3!important;background:rgba(185,163,242,.18)!important}
+/* 亮色版给盘面文字加了白色描边做「挖空」，深底上反而糊字 */
+body.dark .zi-board svg text{stroke:rgba(16,12,26,.85)!important}
+/* 盘心（姓名 / 四柱 / 盘式）用的是一套独立的深墨色，暗色下同样要提亮 */
+body.dark .zi-center strong,body.dark .zi-center b{color:#fff!important}
+body.dark .zi-center p,body.dark .zi-center span,body.dark .zi-center small,
+body.dark .zi-center div{color:#cdc5e0!important}
+/* 卡片顶缘那层白色扫光在深色卡上会糊成灰白，压到很淡 */
+body.dark .card:not(.rpt-doc)::after{background:linear-gradient(180deg,rgba(255,255,255,.08),transparent 38%)!important}
+/* liquid.css 还给卡片叠了斜向镜面扫光 + soft-light 混合层（#screen article.card::before/::after）。
+   在深色底上 soft-light 叠白会把整片区域洗亮，直接关掉这两层伪元素，深色卡不需要折射感。 */
+body.dark #screen .card::before,body.dark #screen article.card::before,
+body.dark #screen section.card::before,
+body.dark .card:not(.rpt-doc)::before,
+body.dark .liquid-glass::before{opacity:.10!important}
+body.dark #screen .card::after,body.dark #screen article.card::after,
+body.dark #screen section.card::after,
+body.dark .card:not(.rpt-doc)::after,
+body.dark .liquid-glass::after{background:none!important;opacity:0!important}
+
+/* ---------- 12) 表单控件：白底 + 紫调描边 + 柔和内影 ----------
+   注意 specificity：design.css 里有 `#inputSheet input,…{…!important}` 的 ID 级规则，
+   单纯写元素选择器压不住，这里必须用同构的 ID 作用域选择器。 */
+input,select,textarea,
+#inputSheet input,#inputSheet select,#inputSheet textarea,
+#screen form input,#screen form select,#screen form textarea{
+  border-radius:14px!important;
+  background:rgba(255,255,255,.94)!important;
+  border:1px solid rgba(124,92,214,.20)!important;
+  box-shadow:inset 0 1px 2px rgba(74,46,158,.06)!important;
+  color:var(--lv-ink)!important;
+}
+input:focus,select:focus,textarea:focus,
+#inputSheet input:focus,#inputSheet select:focus,#inputSheet textarea:focus,
+#screen form input:focus,#screen form select:focus,#screen form textarea:focus{
+  border-color:rgba(124,92,214,.55)!important;
+  box-shadow:0 0 0 3px rgba(124,92,214,.14),inset 0 1px 2px rgba(74,46,158,.04)!important;
+  outline:none!important;
+}
+/* 自绘下拉箭头，避免各端灰三角与紫主题割裂 */
+select,
+#inputSheet select,#screen form select{
+  -webkit-appearance:none;appearance:none;
+  background-image:
+    linear-gradient(45deg,transparent 50%,rgba(124,92,214,.78) 50%),
+    linear-gradient(135deg,rgba(124,92,214,.78) 50%,transparent 50%)!important;
+  background-position:calc(100% - 18px) calc(50% + 1px),calc(100% - 12px) calc(50% + 1px)!important;
+  background-size:6px 6px,6px 6px!important;
+  background-repeat:no-repeat!important;
+  padding-right:32px!important;
+}
+/* 复选框保持原有紫框样式，不被上面覆盖 */
+#birthForm .checks label input[type=checkbox]{
+  background:#fff!important;
+  border-radius:5px!important;
+  box-shadow:0 1px 3px rgba(124,92,214,.18)!important;
+}
+
+/* ---------- 13) 无障碍：尊重「减少动态效果」 ---------- */
+@media (prefers-reduced-motion:reduce){
+  button:not(.mod-item):not(.term):active{transform:none}
+}

@@ -39,7 +39,7 @@ test('并排对比：先结论、再事项矩阵、最后证据差异',()=>{
  assert.match(src,/const common=keys\.filter\(k=>maps\.every\(m=>m\.has\(k\)\)\)/,'共同项只列一次，差异项才逐条展开');
  assert.match(src,/至少选两天才能对比/,'下限要有提示');
  const css=read('assets/console/liquid.css');
- assert.match(css,/\.cmp-matrix td\.best\{background:#ffe9f2/,'每行最优要高亮，否则矩阵读不出结论');
+ assert.match(css,/.cmp-matrix td\.best\{background:#f3e9ff/,'每行最优要高亮，否则矩阵读不出结论');
  assert.match(css,/\.cal-day\[data-picked="1"\]/,'已选日期在列表里也要能看出来');
  assert.match(css,/\.cal-mth\[aria-pressed=true\]/,'当前流月要可辨');
 });

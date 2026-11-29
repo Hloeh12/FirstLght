@@ -31,7 +31,7 @@ test('v0.49.0 排版4：紫微宫格字号提升、连线不再雾化',async()=>
  assert.match(css,/\.zi-cell \.zi-major \.zi-star \.term\{font-size:12\.5px!important/,'主星须 12.5px');
  assert.match(css,/\.zi-cell \.zi-assist \.zi-star\{font-size:9\.8px!important;line-height:1\.5!important\}/,'辅星行高须放宽');
  assert.match(css,/\.zi-overlay \.zi-laser\{opacity:\.34!important;stroke-width:1\.15!important;filter:none!important\}/,'飞星线须降透明去发光');
- assert.match(css,/\.zi-overlay \.zi-triad\{fill:rgba\(255,119,170,\.09\)!important\}/,'三合三角须降到 9%');
+ assert.match(css,/\.zi-overlay \.zi-triad\{fill:rgba\(154,123,234,\.09\)!important\}/,'三合三角须降到 9%');
 });
 
 test('v0.49.0 排版5：起盘表单不再重复显示原生日期/时刻控件',async()=>{
@@ -62,7 +62,7 @@ test('v0.49.0 排版9-10：行星逐行、卡片等高、焦点圈淡化',async(
  assert.match(insight,/class="insight-planet-list"/,'九曜须逐星一行');
  assert.match(css,/\.insight-planet-list li\{[\s\S]{0,160}display:flex/,'行星行须左名右位');
  assert.match(css,/\.period-sys-grid\{grid-auto-rows:1fr!important/,'体系卡片须强制等高');
- assert.match(css,/button:focus-visible,a:focus-visible\{[\s\S]{0,90}outline-color:rgba\(255,79,139,\.30\)!important/,'焦点圈须淡化');
+ assert.match(css,/button:focus-visible,a:focus-visible\{[\s\S]{0,90}outline-color:rgba\(124,92,214,\.30\)!important/,'焦点圈须淡化');
  assert.match(css,/\.sheet-head \.icon:focus-visible[\s\S]{0,160}box-shadow:none!important/,'图标按钮焦点须无外圈');
 });
 

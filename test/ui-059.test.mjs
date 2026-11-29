@@ -12,7 +12,7 @@ test('择日卡片带岁运背景行与喜忌标记',()=>{
  assert.match(src,/大运 \$\{esc\(sy\.luck\.gz\)\}/,'显示当值大运');
  assert.match(src,/data-role="\$\{esc\(favor\.role\)\}"/,'喜忌以色块区分，不用颜色硬编码');
  const css=read('assets/console/liquid.css');
- assert.match(css,/\.cal-sui i\[data-role=use\]\{background:#ffe4ee/,'喜用高亮');
+ assert.match(css,/.cal-sui i\[data-role=use\]\{background:#f1e4ff/,'喜用高亮');
  assert.match(css,/\.cal-sui i\[data-role=avoid\]\{background:#e9edf2/,'忌神低对比');
 });
 

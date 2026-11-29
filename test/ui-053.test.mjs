@@ -39,7 +39,7 @@ test('v0.53.0 六维样式：收起态 hidden 不占位，展开态交还 auto',
  assert.match(css,/\.is-dim\.is-open \.is-dim-gist\{display:none\}/,'展开后隐藏摘要行，避免与正文重复');
  // 全局 button 规则带 !important（design.css），开合头必须压回去
  assert.match(css,/\.is-dim-head\{[\s\S]{0,320}background:transparent!important/, '开合头须压过全局 button 底色');
- assert.match(css,/\.is-dims-all\{[\s\S]{0,200}border:1px solid rgba\(255,120,170,\.26\)!important/,'全部开合按钮须自绘边框');
+ assert.match(css,/\.is-dims-all\{[\s\S]{0,200}border:1px solid rgba\(185,120,255,\.26\)!important/,'全部开合按钮须自绘边框');
 });
 
 test('v0.53.0 体系互切：回顶部 + 内容错峰入场',async()=>{

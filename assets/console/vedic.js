@@ -31,8 +31,10 @@ function gocharaCard(base,selected,lord,aspects){
   if(!t)return null;
   // 行运行星落本命宫：行运盘的 house 以行运上升为基准，但对照本命时用行运星座找本命宫（本命宫由星座决定，与上升无关的宫位制需换算）。
   // 整宫制：本命第 H 宫 = 本命上升起第 H 宫，星座固定。行运星落本命第 H 宫 ⇔ 行运星座 = 本命第 H 宫星座。
+  // v0.98.0 修正：原来误用「盘对象」的 signIndex（不存在）导致九曜全落空，取行星自身 signIndex 才正确。
   const natalHouse=natal.find(x=>x.key===n.key)?.house??null;
-  const signHouse=transit.signIndex!=null?(transit.signIndex-base.lagnaIndex+12)%12+1:null;
+  const signHouse=t?.signIndex!=null&&Number.isInteger(base.lagnaIndex)
+   ?((t.signIndex-base.lagnaIndex)%12+12)%12+1:null;
   return {name:n.name,key:n.key,natalHouse,transitSign:t.sign,tHouse:transit.house,signHouse,retro:t.retro};
  }).filter(Boolean);
  const dashaHouse=lord?.house??null;

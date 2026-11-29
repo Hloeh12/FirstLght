@@ -1,8 +1,19 @@
 {
   "name": "星谕 FirstLight",
-  "version": "0.98.0",
-  "build": 216,
+  "version": "0.99.0",
+  "build": 217,
   "releases": [
+    {
+      "version": "0.99.0",
+      "build": 217,
+      "revision": "local",
+      "at": "2026-11-29T12:40:00Z",
+      "items": [
+        "整站紫色调淡一档：品牌紫只保留在文字 / 描边 / 焦点圈这类小面积处（#7c5cd6 对白底仍有 4.8:1 对比，再淡就压不住 4.5 的可读红线）；所有大面积填充——主按钮、底部选中胶囊、模块瓦片、体系图标块、步骤圆点、章节序号、角落 FAB——统一改为淡紫底 + 深紫字。页面底色三处柔光透明度下调约四成。",
+        "压低三处原本最重的饱和紫：liquid.css 的全局选中态 button[aria-pressed=true]/[aria-current=page]（底部标签、体系切换、工具按钮的主要上色来源）；design.css 的 #birthForm button.primary（主按钮被这条 ID 级规则二次刷成 #bd7fff→#7c5cd6）；.chart-system-switch button[aria-pressed=true]。",
+        "暗色同步：淡紫底在深色下改半透明紫（不透明淡紫在深底上会变成一块块亮砖）；补上报告表格行底色——liquid.css 给 tr 铺了 55% 白，深色下整片行变成中灰、配深墨字几乎读不出来；洞见页章节展开后的序号徽标同改半透明紫。"
+      ]
+    },
     {
       "version": "0.98.0",
       "build": 216,

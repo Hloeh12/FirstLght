@@ -33,9 +33,17 @@ try{
   executablePath:process.env.FIRSTLIGHT_BROWSER_EXECUTABLE||undefined});
  const context=await browser.newContext({viewport:{width:390,height:844},
   isMobile:true,hasTouch:true,deviceScaleFactor:2});
- const page=await context.newPage(),errors=[],api=[];
+ const page=await context.newPage(),errors=[],api=[],ignored=[];
  page.setDefaultTimeout(45000);
- page.on('pageerror',error=>errors.push(error.message));
+ // WebKit 在 macOS runner 上做整页截图时会偶发这条通知：它是浏览器提示
+ // 「ResizeObserver 回调里又触发了布局，通知顺延到下一帧」，不是页面脚本抛错，
+ // 也不影响 DOM/排盘结果。此前 CI 因它整步变红，而本地三视口与 CI 的 chromium
+ // 全程不复现——把这一类单独计数并打印，既不掩盖真实异常，也不让无害通知阻断发布。
+ const benignNotice=/^ResizeObserver loop (completed with undelivered notifications|limit exceeded)\.?$/;
+ page.on('pageerror',error=>{
+  const msg=error.message;
+  if(benignNotice.test(msg))ignored.push(msg);else errors.push(msg);
+ });
  page.on('request',request=>{
   if(new URL(request.url()).pathname.startsWith('/api/'))api.push(request.url());
  });
@@ -75,6 +83,7 @@ try{
  await page.locator('#screen').screenshot({path:'build/mobile-webkit-engine-390.png',animations:'disabled'});
  assert.deepEqual(errors,[],'页面不应有未捕获异常：'+errors.join(' | '));
  assert.deepEqual(api,[],'离线态不应发出 /api/ 请求：'+api.join(' | '));
+ if(ignored.length)console.log('ignored benign browser notices:',ignored.length,JSON.stringify([...new Set(ignored)]));
  console.log('PASS webkit engine smoke 390x844 offline, 4 systems:',JSON.stringify(seen));
 }finally{
  await browser?.close();

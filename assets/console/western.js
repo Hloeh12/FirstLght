@@ -2,6 +2,7 @@ import {localDisplayTime} from './now.js';
 import {aspectBrowser,bindAspectBrowser,aspectMeaning} from './aspects.js';
 import {todaySky} from '../../src/today-sky.mjs';
 import {westDignitySummary} from '../../src/dignity-summary.mjs';
+import {fixedStarContacts} from '../../src/fixed-stars.mjs';
 import {bindWheel} from './wheel-gesture.js';
 import {$,esc,btn,stored,save,table,bars,symbols,zodiacNames,selectedRails} from './ui.js';
 
@@ -255,6 +256,22 @@ function dignityStrip(analysis){
   ${d.ruler?.dignity?`<p class="thin">命主星 ${esc(d.ruler.planet)} 落${esc(d.ruler.sign)}第${d.ruler.house}宫，状态「${esc(d.ruler.dignity)}」。</p>`:''}
   <small>${esc(d.notice)}</small></article>`;
 }
+/* 固定星合相：只取四王星＋大陵五，1° 容许度只判合。
+   零命中也把五颗星当前黄经列出，避免「没显示」被误读成「没数据」。 */
+function fixedStarCard(r){
+ const c=r?.chart;
+ if(!c?.utc)return '';
+ const fs=fixedStarContacts({date:c.utc,planets:c.planets||[],axes:c.axes||{},offset:c.offset||0,orb:1});
+ const hits=fs.hits.length
+  ?`<div class="fx-hits">${fs.hits.map(h=>`<div class="fx-hit">
+   <b class="fx-name term-hit" data-term="${esc(h.starName)}" data-explain="${esc(h.tradition)}" role="button" tabindex="0">${esc(h.starName)}</b>
+   <span class="fx-target">× ${esc(h.target)}</span><span class="fx-delta">差 ${esc(h.deltaText)}${h.applying===null?'':h.applying?' · 入相':' · 出相'}</span>
+   <small>${esc(h.theme)}</small></div>`).join('')}</div>`
+  :'<p class="thin">当前 1° 容许度内，五颗星与盘面行星、四轴均无合相。</p>';
+ return `<article class="card fx-card" data-fixed-stars><h2>固定星合相 <small>四王星＋大陵五</small></h2>${hits}
+  <details><summary>五颗星当前黄经（可核对）</summary><div class="fx-positions">${fs.positions.map(p=>`<span class="fx-pos">${esc(p.name)} ${esc(p.text)} <small>${esc(p.west)} ${Math.round(p.mag*100)/100} 等</small></span>`).join('')}</div></details>
+  <small>${esc(fs.method)}</small></article>`;
+}
 const degreeMinutes=x=>{
  const n=Math.round(Math.abs(x)*60);
  return Math.floor(n/60)+'°'+pad(n%60)+'′';
@@ -277,7 +294,8 @@ function facts(r,s){
  ${r.outer?`<article class="card"><h2>外圈星体</h2>${planetList(r.outer.planets)}</article>`:''}
  <article class="card"><h2>${r.outer?'跨盘相位':'相位容许度矩阵'}</h2>${aspectBrowser(r,s.aspects??={filter:'main',expanded:false})}<details><summary>查看相位网格</summary>${matrix(r)}</details><small>入相用 −，出相用 +。轴线或没有速度的虚点只显示距离。≈ 表示轨道传播近似。</small></article>
  <article class="card"><h2>宫主星</h2>${table(['宫位','宫头','古典宫主','飞入宫'],cusp)}</article>
- <article class="card"><h2>经典格局</h2>${allPatterns.length?allPatterns.map(x=>`<p><b>${esc(x.type)}</b> · ${esc(x.planets.join('、'))}</p>`).join(''):'<p class="muted">在当前容许度和显示星体下未识别格局。</p>'}</article>`;
+ <article class="card"><h2>经典格局</h2>${allPatterns.length?allPatterns.map(x=>`<p><b>${esc(x.type)}</b> · ${esc(x.planets.join('、'))}</p>`).join(''):'<p class="muted">在当前容许度和显示星体下未识别格局。</p>'}</article>
+ ${fixedStarCard(r)}`;
 }
 function firdariaPanel(f){
  const month=iso=>iso.slice(0,7);

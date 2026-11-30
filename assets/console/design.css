@@ -2550,3 +2550,13 @@ body.dark .dock-now{color:#a79fb8}
 .gate-remind .gate-row small{grid-column:2/5;font-size:.7rem;color:var(--muted)}
 .gate-remind>small{display:block;font-size:.72rem;color:var(--muted);line-height:1.5}
 .gate-badge{display:inline-block;margin-right:4px;padding:1px 5px;border-radius:5px;font-size:.7rem;background:rgba(127,127,127,.14);color:var(--ink)}
+/* v1.10.0 固定星合相：四王星＋大陵五，1° 内只判合。传统主题只作信仰记录，不做吉凶着色。 */
+.fx-card .fx-hits{display:grid;gap:6px;margin:8px 0}
+.fx-card .fx-hit{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:7px 9px;border:1px solid var(--line);border-left:3px solid #b4813f;border-radius:9px}
+.fx-card .fx-name{color:var(--ink);font-size:.95rem}
+.fx-card .fx-target{color:var(--muted);font-size:.86rem}
+.fx-card .fx-delta{font-size:.78rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.fx-card .fx-hit small{grid-column:1/3;font-size:.72rem;color:var(--muted)}
+.fx-card .fx-positions{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.fx-card .fx-pos{padding:5px 8px;border:1px solid var(--line);border-radius:8px;font-size:.82rem;color:var(--ink);font-variant-numeric:tabular-nums}
+.fx-card .fx-pos small{color:var(--muted);font-size:.7rem}

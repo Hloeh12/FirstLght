@@ -1,6 +1,7 @@
 import {ZIWEI_FLOW_RULES as flowRules} from '../../www/js/rules.js';
 import {formatLocalDisplayTime} from './now.js';
 import {practicalZiwei} from '../../src/ziwei-practical.mjs';
+import {netFlow} from '../../src/ziwei-flying.mjs';
 import {playSuccessSound,reducedMotion} from './feedback.js';
 import {$,btn,esc,term,row,selectedRails,table} from './ui.js';
 import {bindSwipeTurn} from './swipe-turn.js';
@@ -231,9 +232,17 @@ function detail(s){
   const t=palace(z,m.branch),[a,b,o]=t.relatedBranches.slice(1).map(id=>palace(z,id).name);
   return [m.star+' 化'+m.type,t.name+(t===p?' · 自化':''),a+'、'+b,o];
  })):'';
+ // 宫际收支：只取宫干四化，生年四化不进净额；方向 + 事实计数，不加权评分。
+ const mine=flying?netFlow(z.palaces,z.sihua).byPalace.find(x=>x.name===p.name):null;
+ const ledger=mine?`<h3>本宫四化收支</h3><p class="thin">方向 ${esc(mine.balance)} · 飞出忌 ${mine.counts.outJi} · 飞入忌 ${mine.counts.inJi}（事实计数，不加权）</p>`+
+  (table(['方向','宫位','星 · 化'],[
+   ...mine.out.map(m=>['飞出',m.to,m.star+' 化'+m.type]),
+   ...mine.in.map(m=>['飞入',m.from,m.star+' 化'+m.type]),
+   ...mine.selfHua.map(m=>['自化','本宫',m.star+' 化'+m.type])
+  ])||'<small>本宫无宫际往来，仅有自化或无四化。</small>'):'';
  const ziHuaNote=p.ziHua?.length?`<p class="thin">本宫自化：${p.ziHua.map(h=>h.star+h.type).join('、')}——宫干引动落回本宫，力量内聚，事件多在本宫领域内部自行生灭。</p>`:'';
  const laiYinNote=z.laiyin?.laiYinPalace===p.name?'<p class="thin">此宫为来因宫：生年天干落此，是本盘缘起的出发点，格局与执念多由此宫展开。</p>':'';
- return `<article class="card liquid-glass zi-detail" aria-live="polite" data-period-guidance><h2>${esc(heading)}</h2>${[...description,...ziweiPeriodEvidence(z,flow)].filter(Boolean).map(x=>'<p>'+esc(x)+'</p>').join('')}${flying?'<h3>四化飞星明细</h3>'+grid:''}<small>${esc(weight)} · 传统术数观察 · 借星按借入宫重查亮度，并以 0.6 系数计入参考。</small></article>`;
+ return `<article class="card liquid-glass zi-detail" aria-live="polite" data-period-guidance><h2>${esc(heading)}</h2>${[...description,...ziweiPeriodEvidence(z,flow)].filter(Boolean).map(x=>'<p>'+esc(x)+'</p>').join('')}${flying?'<h3>四化飞星明细</h3>'+grid:''}${ledger}${ziHuaNote}${laiYinNote}<small>${esc(weight)} · 传统术数观察 · 借星按借入宫重查亮度，并以 0.6 系数计入参考。</small></article>`;
 }
 /* v0.54.0 逐限翻页：左右滑动 = 上/下一个大限，与八字时点页同一套手势口径。
    基准取 railData() 算出的「当前这一段」（它已经按 flow.year 归到所在大限），
@@ -258,6 +267,19 @@ function turnDecade(ctx,dir){
  ctx.state.activeTimeSystem='ziwei';
  setPeriod(ctx,{scope:'decadal',year:to.yearRange[0]});
 }
+/* 宫际往来全表默认折叠：手机端首屏不被 12 宫表格占满，展开即可逐组核对。 */
+function ziweiNetCard(s){
+ if(!(s.mode==='flying'||s.mode==='transform'&&s.filter!=='natal'))return '';
+ const chart=s.chart;
+ if(!chart?.palaces?.length)return '';
+ const n=netFlow(chart.palaces,chart.sihua);
+ const focus=n.pairs.filter(e=>['mutual-lu','lu-ji','mutual-ji'].includes(e.kind));
+ return `<details class="card zi-netflow"><summary>宫际往来净额 · ${n.pairs.length} 组${focus.length?' · 重点 '+focus.length+' 组':''}</summary>
+  <p class="thin">${esc(n.basis)}</p>
+  ${focus.length?'<p><b>重点往来：</b>'+esc(focus.map(e=>e.a+'↔'+e.b+' '+e.terms.join('、')).join('；'))+'</p>':''}
+  ${table(['宫对','往来结构','出 / 回'],n.pairs.map(e=>[e.a+' ↔ '+e.b,e.terms.join('、'),e.outCount+' / '+e.backCount]))}
+  <small>${esc(n.notice)}</small></details>`;
+}
 let observer;
 export function ziweiView(ctx,arrival=false){
  const s=current(ctx),z=s.chart,flow=s.flow,{decades,d,years}=railData(s);
@@ -267,6 +289,7 @@ export function ziweiView(ctx,arrival=false){
  const mode=[['flying','飞星模式'],['triad','三合模式'],['transform','四化模式']];
  panel.innerHTML=`<section aria-label="紫微斗数">${ctx.birth?.timeUnknown?'<p class="time-unknown-note" role="note">出生时刻未知，命宫、身宫与生时星按正午 12:00 推定，仅供结构参考，不宜据此断具体应期；填入时刻后可重排。</p>':''}${board(ctx,s)}<article class="card" data-zi-laiyin>${z.laiyin?.laiYinPalace?`<h2>来因宫 · ${esc(z.laiyin.laiYinPalace)}</h2><p class="thin">生年天干落${esc(z.laiyin.laiYinPalace)}，此宫是本盘缘起；自化 ${z.laiyin.palaces.filter(q=>q.ziHua?.length).reduce((n,q)=>n+q.ziHua.length,0)} 处，详见各宫详情与四化模式。</p>`:''}</article>
  <article class="card" data-zi-practical>${practicalZiwei(s.chart,s.flow).map(x=>`<p><b>${esc(x.name+' · '+x.palace)}</b> ${esc(x.text)}</p>`).join('')||'<small>当前未触发双禄、禄冲或羊陀夹忌条件。</small>'}</article>
+ ${ziweiNetCard(s)}
  <div class="segments liquid-glass" aria-label="紫微模式">${mode.map(([id,label])=>btn(label,`data-mode="${id}" aria-pressed="${id===s.mode}"`)).join('')}</div>
  ${s.mode==='transform'?'<div class="rail" aria-label="四化分析">'+[['natal','生年四化'],['self','自化分析'],['track','飞星轨迹']].map(([id,label])=>btn(label,`data-filter="${id}" aria-pressed="${s.filter===id}"`)).join('')+'</div>':''}
  <section class="period-control liquid-glass" data-swipe-turn="1"><div class="period-control-head"><div><h2>大限与流限</h2><p>点任一格即切换下方当前阶段的专属分析，也可左右滑动换大限。</p></div>${btn('↺ 本命','class="period-master-reset" data-reset-period')}</div><div class="timeline">${row('大限',decades.map(x=>[x.yearRange[0],x.ageRange.join('–')+'岁 '+x.palaceName]),flow?.scope==='decadal'?flow?.year:d.yearRange[0])}

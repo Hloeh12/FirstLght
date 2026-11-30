@@ -342,8 +342,14 @@ class WebViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, W
             findLocation(token)
             return
         }
-        if message.name == "caseBackup", let json = message.body as? String {
-            exportCaseBackup(json)
+        // v1.2.0：备份通道改为 {json,name} 对象，文件名由前端给（带日期，避免多次备份互相覆盖）。
+        // 同时保留纯字符串分支——老前端/其他调用点仍可能直接传 JSON 字符串。
+        if message.name == "caseBackup" {
+            if let payload = message.body as? [String: Any], let json = payload["json"] as? String {
+                exportCaseBackup(json, name: payload["name"] as? String)
+            } else if let json = message.body as? String {
+                exportCaseBackup(json, name: nil)
+            }
             return
         }
         if message.name == "shareDocument", let payload = message.body as? [String: Any],
@@ -374,12 +380,19 @@ class WebViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, W
         }
     }
 
-    private func exportCaseBackup(_ json: String) {
+    private func exportCaseBackup(_ json: String, name: String?) {
         guard presentedViewController == nil, let data = json.data(using: .utf8), data.count <= 5_000_000 else { return }
+        // 文件名只留安全字符并强制 .json 后缀；缺省时用「FirstLight-cases-<日期>.json」。
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyyMMdd"
+        let fallback = "FirstLight-cases-" + formatter.string(from: Date()) + ".json"
+        var safe = (name ?? fallback).replacingOccurrences(of: #"[/\\:*?"<>|\r\n]"#, with: "", options: .regularExpression)
+        if safe.isEmpty || !safe.lowercased().hasSuffix(".json") { safe = fallback }
         do {
             let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-            let file = folder.appendingPathComponent("FirstLight-cases.json")
+            let file = folder.appendingPathComponent(safe)
             try data.write(to: file, options: .atomic)
             presentShare(file)
         } catch {

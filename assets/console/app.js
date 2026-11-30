@@ -37,6 +37,7 @@ import {caseSpace,relationStorageKey,relationships,pairKey,linkedCases,galaxy,so
 import {planBook,mergePlanBook,removeDecisionsFor} from './plan-book.js';
 import {encryptBackup,decryptBackup,isEncryptedBackup} from './backup-crypto.js';
 import {getFavorites,getHistory,getHistoryEntry,deleteHistory,toggleFavorite,isFavorite,recordHistory,favoritesHtml,historyHtml,compareHtml} from './library.js';
+import {vaultSupported,vaultAuto,vaultList,vaultGet,snapshotPayload} from './vault.js';
 
 installDiagnostics();
 installAppearance();
@@ -118,6 +119,21 @@ function persist(){
  if(state.profile)save(ACTIVE,state.profile);
  else localStorage.removeItem(ACTIVE);
  save('xy_recent_cases',state.recent);
+ scheduleVault();
+}
+/* v1.2.0 自动快照：每次数据落盘后延迟 1.2 秒写一份 IndexedDB 快照。
+   为什么要它——此前只有手动「导出 JSON」，用户在设备上误删案例、或 iOS 清理
+   WebKit 站点数据时，案例库会整份消失且无法找回。快照保留最近 6 份，
+   覆盖「发现不对 → 往回找」的常见跨度；页面不等待写入，不拖慢保存动作。 */
+let vaultTimer=0;
+const vaultMark={sig:'',at:''};
+function scheduleVault(){
+ if(!vaultSupported()||!state.cases.length)return;
+ clearTimeout(vaultTimer);
+ vaultTimer=setTimeout(()=>{
+  try{vaultAuto(snapshotPayload(state,caseSpace(),planBook()),vaultMark).catch(()=>{});}
+  catch{/* 快照是兜底，不能影响主流程 */}
+ },1200);
 }
 function normalized(profile){
  const f=profile.fields??{};
@@ -1541,7 +1557,8 @@ function preferences(){
   <p class="thin">收藏精彩段落、回看报告生成记录、并排对比两个案例的命理摘要。</p></article>
  <article class="card"><h2>交互反馈</h2><label class="feedback-setting"><span>交互音效与震动</span><input type="checkbox" role="switch" data-feedback ${feedbackEnabled()?'checked':''}></label></article>
  <details class="card liquid-glass maintenance-center" data-maintenance><summary>⚙️ 数据中枢与运维诊断</summary><div class="maintenance-content">
- ${versionCard()}<section><h3>案例备份</h3><div class="tool-grid">${btn('导出全量 JSON','data-export')}${btn('导入 JSON','data-import')}</div><input type="file" accept="application/json" id="importBackup" hidden></section>
+ ${versionCard()}<section><h3>备份与换机迁移</h3><div class="tool-grid">${btn('导出备份','data-export')}${btn('导入备份','data-import')}${btn('自动快照','data-vault')}</div><input type="file" accept="application/json" id="importBackup" hidden>
+ <p class="thin">换机路径：导出备份 → 在系统分享面板选「存储到文件」→ iCloud Drive（或微信/邮件）→ 新设备打开本页点「导入备份」选择该文件。本机另存最近 6 份自动快照，误删案例可从这里找回。</p></section>
  <section><h3>运行维护</h3><div class="tool-grid">${btn('运行诊断与日志','data-diagnostics')}${btn('清除排盘缓存','data-maintenance-cache')}</div><p class="thin" data-maintenance-status role="status"></p></section></div></details>
  <footer class="soul-footer"><p>缘分不过天时地利 承诺不过逝水轻浅</p><a href="/assets/console/credits.html">来源与许可</a></footer></section>`;
  wireSoul(ctx);
@@ -1607,9 +1624,11 @@ function preferences(){
    const pass=$('[data-export-pass]',d).value;
    const json=JSON.stringify({format:'firstlight-cases',version:5,cases:state.cases,activeId:state.profile?.id,groups:state.groups,recent:state.recent,space:caseSpace(),planBook:planBook()},null,2);
    close(d);
+   // 文件名带日期：iCloud Drive / 文件 App 里多份备份不会互相覆盖，也便于认出哪份更新。
+   const fname='FirstLight-cases-'+new Date().toISOString().slice(0,10).replace(/-/g,'')+'.json';
    try{
-    if(pass){const enc=await encryptBackup(json,pass);download(enc,'FirstLight-cases.json','application/json');tell('已导出加密备份（需口令导入）。');}
-    else{download(json,'FirstLight-cases.json','application/json');tell('已导出明文备份（建议加密分享）。');}
+    if(pass){const enc=await encryptBackup(json,pass);download(enc,fname,'application/json');tell('已导出加密备份（需口令导入）。');}
+    else{download(json,fname,'application/json');tell('已导出明文备份（建议加密分享）。');}
    }catch(error){tell('导出失败：'+error.message);}
   };
  };
@@ -1652,15 +1671,50 @@ function preferences(){
     if(seconds>0&&!r.delivered)window.webkit?.messageHandlers?.caseReminder?.postMessage({id:r.id,seconds,message:r.message});
    }
    if(!previous&&restored.profile)activate(restored.profile,false);
-   tell('已导入 '+(state.cases.length-count)+' 个案例及可合并的资料'+(book.restored?'；恢复方案存档 '+book.restored+' 条':''));
+   // v1.2.0：导入结果如实分三栏。原提示只说「新增 N 个案例」，同 id 覆盖与跳过都不体现，
+   // 用户换机后看到「导入 0 个」会误以为失败，其实全是被跳过的重复项。
+   const added=state.cases.length-count;
+   tell(`备份导入完成 · 新增 ${added} · 更新 ${restored.updated??0} · 跳过 ${restored.skipped??0}`+(book.restored?`；恢复方案存档 ${book.restored} 条`:''));
   }catch(error){tell(error.message);}finally{e.target.value='';}
+ };
+ /* v1.2.0 自动快照面板：列出本机最近 6 份快照（时间 / 案例数 / 体积），
+    恢复走与备份导入相同的合并校验链路，不直接覆盖现有数据。 */
+ $('[data-vault]',root).onclick=async e=>{
+  if(!vaultSupported()){tell('当前环境不支持自动快照');return;}
+  const b=e.currentTarget;b.disabled=true;
+  let rows=[];
+  try{rows=await vaultList();}catch{}
+  b.disabled=false;
+  const list=rows.length?rows.map((r,i)=>{const d=new Date(r.at);const stamp=`${d.getMonth()+1}月${d.getDate()}日 ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+   return `<div class="vault-row"><div><strong>${stamp}</strong><span class="thin">${r.cases} 个案例 · ${Math.round(r.bytes/1024)} KB</span></div>${btn('恢复','class="vault-restore" data-vault-id="'+r.id+'"')}</div>`;}).join(''):'<p class="thin">还没有自动快照。改动案例后会自动记录，最多保留 6 份。</p>';
+  const d=sheet('toolSheet','自动快照',`<p>自动快照存在本机浏览器存储里，用于找回误删或误改的案例（不替代导出备份，换机仍需导出文件）。恢复时按「同 id 取较新」合并，不会覆盖比快照更新的数据。</p>${list}`);
+  for(const btnEl of d.querySelectorAll('[data-vault-id]')){
+   btnEl.onclick=async()=>{
+    const snap=await vaultGet(btnEl.dataset.vaultId);
+    if(!snap){tell('快照已不可读');return;}
+    const data={format:'firstlight-cases',version:5,cases:snap.cases,activeId:snap.profile?.id,groups:snap.groups,recent:snap.recent,space:snap.space,planBook:snap.planBook};
+    try{
+     const before=state.cases.length;
+     const restored=mergeBackup(data,state,caseSpace());
+     save(relationStorageKey,restored.space);
+     save('xy:case-groups',restored.groups);
+     Object.assign(state,{cases:restored.cases,profile:restored.profile,groups:restored.groups,recent:restored.recent});
+     mergePlanBook(data.planBook,restored.cases.map(c=>c.id));
+     persist();close(d);render();
+     tell(`已从快照恢复 · 新增 ${state.cases.length-before} · 更新 ${restored.updated??0} · 跳过 ${restored.skipped??0}`);
+    }catch(error){tell('恢复失败：'+error.message);}
+   };
+  }
  };
 }
 function download(text,name,type){
  const native=window.webkit?.messageHandlers?.caseBackup;
- if(native&&name==='FirstLight-cases.json'&&type==='application/json'){
+ // 前缀匹配：文件名现已带日期（FirstLight-cases-20261130.json），不能再用全等。
+ if(native&&/^FirstLight-cases.*\.json$/.test(name)&&type==='application/json'){
   if(new Blob([text]).size>5000000){tell('备份文件超过 5 MB');return;}
-  native.postMessage(text);return;
+  // 连文件名一起交给原生，壳里写入同名临时文件后弹系统分享面板，
+  // 用户选「存储到文件 → iCloud Drive」即可完成云备份（无需 iCloud entitlement）。
+  native.postMessage({json:text,name});return;
  }
  const url=URL.createObjectURL(new Blob([text],{type}));
  const link=document.createElement('a');link.href=url;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(url),3000);

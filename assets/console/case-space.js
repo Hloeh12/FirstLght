@@ -92,6 +92,12 @@ export function soulCard(reading,name){
 export function mergeBackup(data,state,space){
  if(data?.format!=='firstlight-cases'||![2,3,4,5].includes(data.version)||!Array.isArray(data.cases)||data.cases.length>1000)throw Error('备份格式无效');
  const cases=[...state.cases],groups=new Set(state.groups),ids=new Set(cases.map(x=>x.id));
+ // v1.2.0：跨设备同步。同 id 案例原本一律跳过，导致「A 设备改了案例、导出到 B 设备导入」
+ // 时修改被静默丢弃——这是备份功能里最伤人的一种失败：导入成功提示，内容却是旧的。
+ // 现改为比较 updatedAt：备份侧严格更新才替换，否则跳过。任一侧缺失或不可解析时
+ // 仍按跳过处理，因为无法判断新旧时覆盖是不可逆的破坏，宁可保守。
+ const index=new Map(cases.map((c,i)=>[c.id,i]));
+ let updated=0,skipped=0;
  const identifier=id=>typeof id==='string'&&/^[a-zA-Z0-9-]{1,64}$/.test(id);
  const short=(x,n)=>typeof x==='string'&&x.trim()&&x.length<=n;
  const group=x=>short(x,12)&&!['客户','全部','我的','亲人','朋友','特别关注'].includes(x);
@@ -101,8 +107,17 @@ export function mergeBackup(data,state,space){
   if(!identifier(c?.id)||!short(c.name,40)||!/^\d{4}-\d{2}-\d{2}$/.test(f?.dateStr)||
      !number(f?.city?.lat)||!number(f.city.lon)||Math.abs(f.city.lat)>90||Math.abs(f.city.lon)>180||
      (f.city.tz!==undefined&&(!number(f.city.tz)||f.city.tz< -12||f.city.tz>14)))throw Error('备份中存在无效出生资料');
-  if(ids.has(c.id))continue;
+  const at=index.get(c.id);
+  if(at!==undefined){
+   const next=Date.parse(c.updatedAt),cur=Date.parse(cases[at]?.updatedAt);
+   if(Number.isFinite(next)&&Number.isFinite(cur)&&next>cur){
+    cases[at]={...c,tags:Array.isArray(c.tags)?c.tags.filter(x=>short(x,150)):[]};
+    updated++;
+   }else skipped++;
+   continue;
+  }
   cases.push({...c,tags:Array.isArray(c.tags)?c.tags.filter(x=>short(x,150)):[]});
+  index.set(c.id,cases.length-1);
   ids.add(c.id);
   if(group(c.category))groups.add(c.category);
  }
@@ -137,5 +152,5 @@ export function mergeBackup(data,state,space){
  }
  const recent=[...new Set([...state.recent,...(Array.isArray(data.recent)?data.recent:[])])].filter(id=>ids.has(id)).slice(0,5);
  const profile=state.profile||cases.find(c=>c.id===data.activeId)||null;
- return {cases,groups:[...groups],recent,profile,space:{links,notes,reminders},newReminders};
+ return {cases,groups:[...groups],recent,profile,space:{links,notes,reminders},newReminders,updated,skipped};
 }

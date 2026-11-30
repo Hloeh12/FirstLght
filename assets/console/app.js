@@ -18,6 +18,7 @@ import {feedbackEnabled,installFeedback,playSuccessSound,setFeedback} from './fe
 import {exportReportDocument} from './report-export.js';import {exportReportPdf} from './report-export.js';
 import {answerHtml,presetQuestions,QA_CSS} from './report-qa.js';
 import {TOPICS,topicHtml,exportTopic} from './topic-report.js';
+import {rectify,EVENT_KINDS} from '../../src/rectify.mjs';
 import {firstRunHome,DEMO_CASES,refreshToday} from './first-run.js';
 import {installAppearance,setAppearance,appearanceMode,resolvedAppearance} from './appearance.js';
 import {maybeShowOnboarding,isOnboarded} from './onboarding.js';
@@ -1751,6 +1752,7 @@ const MODULE_ICONS={
  share:'<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M10 12.6V3.6M6.6 6.8 10 3.4l3.4 3.4"/><path d="M4.2 11.4v3.8a1.6 1.6 0 0 0 1.6 1.6h8.4a1.6 1.6 0 0 0 1.6-1.6v-3.8"/></svg>',
  diagnostics:'<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2.6 10h3.2l1.8-4.2 3 8.4 1.8-4.2h4.9"/></svg>',
  about:'<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="10" cy="10" r="6.8"/><path d="M10 8.8v4.4"/><circle cx="10" cy="6.5" r=".9" fill="currentColor" stroke="none"/></svg>',
+ rectify:'<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="10" cy="10" r="6.6"/><path d="M10 3.4V10l4 2.6"/></svg>',
  pair:'<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="7" cy="10" r="4.2"/><circle cx="13" cy="10" r="4.2"/></svg>'
 };
 function modulePanel(){
@@ -1760,7 +1762,7 @@ function modulePanel(){
  const extra=[['qizheng','七政四余',sysIcons.qizheng,state.system==='qizheng'&&state.tab==='chart'],['yijing','易经推命',sysIcons.yijing,state.system==='yijing'&&state.tab==='chart'],['calendar','万年历择日',sysIcons.calendar,state.system==='calendar'&&state.tab==='chart'],['liuyao','六爻纳甲',sysIcons.liuyao,state.system==='liuyao'&&state.tab==='chart']];
  const pair=[['synastry','双人合盘',MODULE_ICONS.pair,state.tab==='chart'&&state.system==='synastry'],['period','时点专项报告',MODULE_ICONS.insights,state.tab==='period'],['report','深度报告',MODULE_ICONS.insights,false],['share','分享长图',MODULE_ICONS.share,false]];
  const tabs=[['cases','案例库',MODULE_ICONS.cases,state.tab==='cases'],['insights','洞见',MODULE_ICONS.insights,state.tab==='insights'],['me','我的',MODULE_ICONS.me,state.tab==='me'],['birth','出生资料',MODULE_ICONS.birth,false]];
- const tools=[['diagnostics','运行诊断',MODULE_ICONS.diagnostics,false],['about','版本',MODULE_ICONS.about,false],['reset','回到首页',MODULE_ICONS.ziwei,false]];
+ const tools=[['rectify','出生时间校正',MODULE_ICONS.rectify,false],['diagnostics','运行诊断',MODULE_ICONS.diagnostics,false],['about','版本',MODULE_ICONS.about,false],['reset','回到首页',MODULE_ICONS.ziwei,false]];
  const group=(title,items)=>`<section class="mod-group"><h4>${esc(title)}</h4><div class="mod-grid">${items.map(([id,label,icon,on])=>`<button type="button" class="mod-item" data-module="${id}" aria-pressed="${on?'true':'false'}"><span class="mod-ico">${icon}</span><span class="mod-name">${esc(label)}</span></button>`).join('')}</div></section>`;
  const d=sheet('moduleSheet','全部模块',group('排盘体系',sys)+group('传统技艺',extra)+group('关系与输出',pair)+group('查阅',tabs)+group('工具',tools)+'<p class="mod-hint">排盘体系与常用功能都收在这里，底部只保留模块入口。</p>');
  for(const item of d.querySelectorAll('[data-module]')){
@@ -1771,6 +1773,7 @@ function modulePanel(){
    if(id==='birth'){birthSheet(state.profile);return;}
    if(id==='report'){openFullReport();return;}
    if(id==='share'){toolPanel();return;}
+   if(id==='rectify'){rectifyPanel();return;}
    if(id==='diagnostics'){diagnosticsPanel(ctx);return;}
    if(id==='about'){const about=sheet('termSheet','关于与版本',versionCard());about.querySelector('[data-release-history]').onclick=()=>releaseHistory(ctx);return;}
    if(id==='reset'){switchTab('chart');$('#mainScrollView').scrollTo?.({top:0,behavior:'smooth'});}
@@ -1778,6 +1781,65 @@ function modulePanel(){
  }
  return d;
 }
+
+/* ===== 出生时间校正：用已发生的大事反推最可能时辰 ===== */
+function rectifyPanel(){
+ const inp=state.reading?.meta?.input;
+ if(!inp?.dateStr){tell('请先完成一次排盘，再使用时间校正。');return;}
+ const [Y,M,D]=inp.dateStr.split('-').map(Number);
+ const timeStr=inp.timeStr||'12:00';
+ const [h,mi]=timeStr.split(':').map(Number);
+ const gender=state.profile?.gender||inp.gender||'男';
+ const city=inp.city||{label:'北京',lat:39.9,lon:116.4,tz:8};
+ const nowY=new Date().getFullYear();
+ const kindOpts=EVENT_KINDS.map(k=>`<option value="${k.key}">${esc(k.label)}</option>`).join('');
+ const row=(y,k)=>`<div class="rectify-row"><input type="number" class="rectify-year" min="1900" max="${nowY}" step="1" value="${y}" inputmode="numeric" aria-label="事件年份"><select class="rectify-kind" aria-label="事件类型">${kindOpts}</select><button type="button" class="rectify-del" aria-label="删除该事件">×</button></div>`;
+ const seed=[nowY-6,nowY-3,nowY-1].map(y=>row(y,'career')).join('');
+ const d=sheet('toolSheet','出生时间校正',
+  `<div class="rectify-wrap">
+    <p class="rectify-intro">时辰一变，紫微的命宫要重排、西占的上升每小时移动约 15°、八字的时柱直接更换。把已经发生过的大事填进来，让程序把候选时辰逐个重排，看哪一档能让这些结构对上。</p>
+    <div class="rectify-base">当前资料 · ${esc(inp.dateStr)} ${esc(timeStr)} · ${esc(city.label||'')} · 已知时辰 ${String(h).padStart(2,'0')}:${String(mi).padStart(2,'0')}</div>
+    <div class="rectify-rows" id="rectifyRows">${seed}</div>
+    <button type="button" class="rectify-add" id="rectifyAdd">＋ 添加一件大事</button>
+    <label class="rectify-win"><span>搜索窗口</span>
+      <select id="rectifyWin"><option value="30">前后 30 分钟（3 档）</option><option value="60" selected>前后 60 分钟（5 档）</option><option value="90">前后 90 分钟（7 档）</option></select>
+    </label>
+    <button type="button" class="primary" id="rectifyGo">开始校正</button>
+    <div id="rectifyOut"></div>
+  </div>`);
+ const rows=$('#rectifyRows',d), out=$('#rectifyOut',d);
+ const wireDel=()=>rows.querySelectorAll('.rectify-del').forEach(b=>b.onclick=()=>{if(rows.children.length>1)b.closest('.rectify-row').remove();});
+ wireDel();
+ $('#rectifyAdd',d).onclick=()=>{rows.insertAdjacentHTML('beforeend',row(nowY-2,'marriage'));wireDel();};
+ $('#rectifyGo',d).onclick=()=>{
+  const events=[...rows.querySelectorAll('.rectify-row')].map(r=>({year:+$('.rectify-year',r).value,kind:$('.rectify-kind',r).value})).filter(e=>e.year>=1900&&e.year<=nowY);
+  if(events.length<2){out.innerHTML='<p class="rectify-err">至少填两件有明确年份的大事，建议 3–5 件。</p>';return;}
+  out.innerHTML='<p class="rectify-loading">正在逐个候时候重排三套盘…</p>';
+  const win=+$('#rectifyWin',d).value;
+  setTimeout(()=>{
+   let r;
+   try{r=rectify({birth:{Y,M,D,h,mi,gender,city,calendar:'solar'},events,windowMin:win,stepMin:30});}
+   catch(err){out.innerHTML=`<p class="rectify-err">${esc(err.message||'校正失败')}</p>`;return;}
+   const conf={high:'高',medium:'中',low:'低'}[r.confidence];
+   const card=c=>`<article class="rectify-card" data-rank="${c===r.best[0]?'1':'2'}">
+     <header><b>${c.time} <small>${c.zhi}</small></b><span>命中 ${c.hitCount}/${r.events.length} · 触发强度 ${Math.round(c.score*100)}%</span></header>
+     <div class="rectify-bar"><i style="width:${Math.round(c.score*100)}%"></i></div>
+     <p class="rectify-pillars">四柱 ${c.pillars}</p>
+     <ul>${c.detail.length?c.detail.map(x=>`<li><em>${x.year} ${esc(x.label)}</em>${x.hits.map(h=>esc(h.note)).join('；')}</li>`).join(''):'<li class="dim">这一年三套体系都没有明显触发</li>'}</ul>
+    </article>`;
+   const zhiLine=r.byZhi.length?`<p class="rectify-zhi"><b>按时辰看</b>${r.byZhi.map((g,i)=>`<span${i===0?' data-t="1"':''}>${g.zhi} ${Math.round(g.score*100)}%<em>${g.best}</em></span>`).join('')}</p>`:'';
+   out.innerHTML=`<div class="rectify-verdict" data-c="${r.confidence}">置信度 ${conf}</div>
+    <p class="rectify-note">${esc(r.note)}</p>
+    ${zhiLine}
+    <div class="rectify-best">${r.best.map(card).join('')}</div>
+    <p class="rectify-disc">分辨力：西占 ${r.discrimination.west} · 紫微 ${r.discrimination.ziwei} · 八字 ${r.discrimination.bazi}${r.discrimination.bazi===0?'（本例八字无分辨力：大运由月柱与性别定，起运时刻微调不改变交运年份）':''}</p>
+    <p class="rectify-method">${esc(r.method)}</p>
+    <p class="rectify-tip">校正结果请当作「最可能的几个候选」而不是答案。选定后回到出生资料改时辰重排一次，核对上升星座与命宫是否符合本人的外形、气质与早年经历——这一步的人工确认，比任何算法都可靠。</p>`;
+  },60);
+ };
+ return d;
+}
+
 function toolPanel(){
  const tool=chartTools[state.system];
  if(state.tab!=='chart'||(!state.reading&&!state.chartState.west?.birthOverride))return;

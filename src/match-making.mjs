@@ -165,7 +165,13 @@ export function ziweiMatch(solarA,solarB){
  let za,zb;
  try{za=ziweiChart(solarA);}catch(e){za={error:e.message};}
  try{zb=ziweiChart(solarB);}catch(e){zb={error:e.message};}
- if(za.error||zb.error)return {ok:false,error:(za.error||zb.error),method:'紫微排盘失败，不做合盘推断。'};
+ return ziweiMatchCharts(za,zb);
+}
+/* v1.4.0：拆出「已排好的两张紫微盘」入口。
+ * 多案例对照要对 N(N-1)/2 对做互参，每对重排两张紫微盘时，同一人的盘会被重算 N-1 次
+ * （实测紫微单盘 ~196ms，是整条链路里最重的一步）。这里让人先各排一次再复用。 */
+export function ziweiMatchCharts(za,zb){
+ if(za?.error||zb?.error)return {ok:false,error:(za?.error||zb?.error),method:'紫微排盘失败，不做合盘推断。'};
  const lifeA=za.palaces.find(p=>p.name==='命宫'),lifeB=zb.palaces.find(p=>p.name==='命宫');
  const spouseA=za.palaces.find(p=>p.name==='夫妻'),spouseB=zb.palaces.find(p=>p.name==='夫妻');
  const stars=p=>(p?.majorStars||[]).map(s=>s.name).join('、')||(p?.borrowedStars||[]).map(s=>s.name).join('、')||'空宫';

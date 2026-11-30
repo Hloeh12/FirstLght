@@ -377,6 +377,25 @@ try{
   assert(['support','challenge','mixed','neutral','divergent','insufficient'].includes(compatKind),'共识类型不合法: '+compatKind);
   for(const v of await page.locator('.compat-dir').evaluateAll(ns=>ns.map(n=>n.dataset.v)))assert(['support','mixed','challenge','unknown'].includes(v),'方向值不合法: '+v);
   if(process.env.FIRSTLIGHT_SNAP)await page.locator('.compat-card').screenshot({path:'build/compat-130.png'});
+  // v1.4.0：多人对照——N 人两两矩阵，不产生群体总分。
+  for(const d of await page.locator('dialog[open]').all())await d.evaluate(n=>n.close());
+  await page.locator('#moduleButton').click();
+  await page.locator('#moduleSheet [data-module=group]').click();
+  await page.locator('#grpPicks .grp-pick').first().waitFor();
+  const grpN=await page.locator('#grpPicks input:checked').count();
+  assert(grpN>=2,'多人对照默认应至少选中 2 人');
+  await page.locator('#grpGo').click();
+  await page.locator('#grpOut .grp-matrix').waitFor({state:'visible',timeout:30000});
+  assert.equal(await page.locator('.grp-matrix td[data-gpair]').count(),grpN*(grpN-1),'矩阵格数应为 N×(N-1)');
+  assert.equal(await page.locator('.grp-total').count(),0,'多人对照不得产生群体总分');
+  assert((await page.locator('.grp-legend').textContent()).includes('判定分歧'),'矩阵图例应说明分歧格');
+  assert(await page.locator('.grp-net-row').count()>=grpN,'每人应各有一行位置说明');
+  await page.locator('.grp-matrix td[data-gpair]').first().click();
+  await page.locator('.grp-dim').first().waitFor();
+  assert.equal(await page.locator('.grp-dim').count(),4,'单对详情应列出四维依据');
+  if(process.env.FIRSTLIGHT_SNAP)await page.locator('#toolSheet').screenshot({path:'build/group-140.png'});
+  for(const d of await page.locator('dialog[open]').all())await d.evaluate(n=>n.close());
+  await page.waitForTimeout(200);
   await page.locator('[data-pair-picker-toggle]').click();await page.locator('.pair-picker-item[data-pair-mode=composite]').waitFor({state:'visible',timeout:10000});
   await page.locator('.pair-picker-item[data-pair-mode=composite]').click();await page.locator('.pair-reading').waitFor();assert.equal(await page.locator('#westernChart').count(),1);
   await page.screenshot({path:'build/mobile-'+engine+'-composite-'+width+'.png'});await shareSnapshot('composite');

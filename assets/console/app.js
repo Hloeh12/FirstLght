@@ -1814,7 +1814,7 @@ function modulePanel(){
  const sysIcons={qizheng:ico('<circle cx="10" cy="10" r="2.2" fill="currentColor" stroke="none"/><circle cx="10" cy="10" r="6.4"/><path d="M10 1.6v2.2M10 16.2v2.2M1.6 10h2.2M16.2 10h2.2"/>'),yijing:ico('<path d="M6 3.2h8v13.6H6zM10 3.2v13.6M6.6 7h1.4M12 7h1.4M6.6 13h1.4M12 13h1.4"/>'),calendar:ico('<rect x="3.4" y="4.6" width="13.2" height="12" rx="2.2"/><path d="M3.4 8.4h13.2M7 2.8v3M13 2.8v3"/>'),liuyao:ico('<circle cx="10" cy="10" r="7.2"/><circle cx="10" cy="10" r="3.6"/><path d="M10 2.8v1.6M10 15.6v1.6M2.8 10h1.6M15.6 10h1.6"/>')};
  const sys=['bazi','ziwei','west','vedic'].map(id=>[id,SYSTEM_NAMES[id],MODULE_ICONS[id],state.system===id&&state.tab==='chart']);
  const extra=[['qizheng','七政四余',sysIcons.qizheng,state.system==='qizheng'&&state.tab==='chart'],['yijing','易经推命',sysIcons.yijing,state.system==='yijing'&&state.tab==='chart'],['calendar','万年历择日',sysIcons.calendar,state.system==='calendar'&&state.tab==='chart'],['liuyao','六爻纳甲',sysIcons.liuyao,state.system==='liuyao'&&state.tab==='chart']];
- const pair=[['synastry','双人合盘',MODULE_ICONS.pair,state.tab==='chart'&&state.system==='synastry'],['period','时点专项报告',MODULE_ICONS.insights,state.tab==='period'],['report','深度报告',MODULE_ICONS.insights,false],['share','分享长图',MODULE_ICONS.share,false]];
+ const pair=[['synastry','双人合盘',MODULE_ICONS.pair,state.tab==='chart'&&state.system==='synastry'],['group','多人对照',MODULE_ICONS.pair,false],['period','时点专项报告',MODULE_ICONS.insights,state.tab==='period'],['report','深度报告',MODULE_ICONS.insights,false],['share','分享长图',MODULE_ICONS.share,false]];
  const tabs=[['cases','案例库',MODULE_ICONS.cases,state.tab==='cases'],['insights','洞见',MODULE_ICONS.insights,state.tab==='insights'],['me','我的',MODULE_ICONS.me,state.tab==='me'],['birth','出生资料',MODULE_ICONS.birth,false]];
  const tools=[['rectify','出生时间校正',MODULE_ICONS.rectify,false],['diagnostics','运行诊断',MODULE_ICONS.diagnostics,false],['about','版本',MODULE_ICONS.about,false],['reset','回到首页',MODULE_ICONS.ziwei,false]];
  const group=(title,items)=>`<section class="mod-group"><h4>${esc(title)}</h4><div class="mod-grid">${items.map(([id,label,icon,on])=>`<button type="button" class="mod-item" data-module="${id}" aria-pressed="${on?'true':'false'}"><span class="mod-ico">${icon}</span><span class="mod-name">${esc(label)}</span></button>`).join('')}</div></section>`;
@@ -1827,6 +1827,7 @@ function modulePanel(){
    if(id==='birth'){birthSheet(state.profile);return;}
    if(id==='report'){openFullReport();return;}
    if(id==='share'){toolPanel();return;}
+   if(id==='group'){groupPanel();return;}
    if(id==='rectify'){rectifyPanel();return;}
    if(id==='diagnostics'){diagnosticsPanel(ctx);return;}
    if(id==='about'){const about=sheet('termSheet','关于与版本',versionCard());about.querySelector('[data-release-history]').onclick=()=>releaseHistory(ctx);return;}
@@ -1891,6 +1892,101 @@ function rectifyPanel(){
     <p class="rectify-tip">校正结果请当作「最可能的几个候选」而不是答案。选定后回到出生资料改时辰重排一次，核对上升星座与命宫是否符合本人的外形、气质与早年经历——这一步的人工确认，比任何算法都可靠。</p>`;
   },60);
  };
+ return d;
+}
+
+/* ===== 多人对照：N 人两两矩阵 + 关系结构（v1.4.0） =====
+ * 不做「三人合盘」——占星只有两两合盘的传统。这里把 N 人拆成 N(N-1)/2 对，
+ * 每对沿用四体系方向判定，再在两两结果上数结构：谁与谁判助力/耗散、三人一组是什么形态。 */
+const GRP_VERDICT={support:['助','偏助力'],challenge:['耗','偏耗散'],divergent:['歧','判定分歧'],mixed:['抵','两相抵消'],neutral:['—','无明确方向'],insufficient:['缺','证据不足']};
+const GRP_DIM_LABEL={bazi:'八字',ziwei:'紫微',vedic:'印度八科',west:'西占'};
+function groupPanel(){
+ const me=state.profile;
+ const pool=[];
+ if(me&&state.reading)pool.push({id:me.id,name:me.name||'当前命主',sub:[me.fields?.dateStr||state.reading.meta?.input?.dateStr||'',me.fields?.city?.label||''].filter(Boolean).join(' · ')+' · 当前命主',birth:ctx.birth});
+ for(const c of state.cases){if(me&&c.id===me.id)continue;const f=c.fields||{};pool.push({id:c.id,name:c.name||'未命名',sub:[f.dateStr||'',f.city?.label||''].filter(Boolean).join(' · '),birth:normalized(c)});}
+ if(pool.length<2){tell('至少要有两个案例才能做多人对照，先去案例库添加。');return;}
+ const picked=new Set(pool.slice(0,Math.min(3,pool.length)).map(p=>p.id));
+ const rowOf=p=>`<label class="grp-pick"><input type="checkbox" value="${esc(p.id)}" ${picked.has(p.id)?'checked':''}><span class="grp-pick-body"><b>${esc(p.name)}</b><small>${esc(p.sub)}</small></span></label>`;
+ const d=sheet('toolSheet','多人对照',`<div class="grp-wrap">
+  <p class="grp-intro">选 2–6 个案例。程序把每一对都按四体系各判一次方向，再摆成一张矩阵——多人关系的信息在「哪两对顺、哪两对吃力、谁夹在中间」，不在一个总分里。占星只有两两合盘的传统，没有「群体合盘」，所以这里也不合成一个数。</p>
+  <div class="grp-picks" id="grpPicks">${pool.map(rowOf).join('')}</div>
+  <p class="grp-count" id="grpCount"></p>
+  <button type="button" class="primary" id="grpGo">开始对照</button>
+  <div id="grpOut"></div></div>`);
+ const picks=$('#grpPicks',d),out=$('#grpOut',d),countEl=$('#grpCount',d),go=$('#grpGo',d);
+ const sync=()=>{
+  picked.clear();
+  for(const cb of picks.querySelectorAll('input:checked'))picked.add(cb.value);
+  const n=picked.size,pairs=n*(n-1)/2;
+  countEl.innerHTML=n<2?`已选 <b>${n}</b> 人 · 至少选 2 人`:`已选 <b>${n}</b> 人 · 将对照 <b>${pairs}</b> 对`;
+  go.disabled=n<2;
+  if(n>6){countEl.innerHTML=`已选 <b>${n}</b> 人 · 一次最多 6 人`;go.disabled=true;}
+ };
+ for(const cb of picks.querySelectorAll('input'))cb.onchange=sync;
+ sync();
+ go.onclick=()=>{
+  const people=pool.filter(p=>picked.has(p.id)).map(p=>({id:p.id,name:p.name,birth:p.birth}));
+  out.innerHTML=`<p class="grp-loading">正在对 ${people.length} 人做 ${people.length*(people.length-1)/2} 对对照…</p>`;
+  setTimeout(async()=>{
+   let r;
+   try{r=await ctx.request('/api/console/group',{people});}
+   catch(e){out.innerHTML=`<p class="grp-err">${esc(e.message||'对照失败')}</p>`;return;}
+   out.innerHTML=groupResult(r);
+   for(const el of out.querySelectorAll('[data-gpair]')){
+    el.onclick=()=>{const [i,j]=el.dataset.gpair.split('-').map(Number);const pr=r.pairs.find(x=>x.i===i&&x.j===j);if(pr)pairDetailSheet(pr,ctx);};
+   }
+  },60);
+ };
+ return d;
+}
+function groupResult(r){
+ const short=(s,n=4)=>{const t=String(s||'');return t.length>n?t.slice(0,n):t;};
+ const cellOf=(pr,other)=>`<td data-v="${pr.verdict}" data-gpair="${Math.min(pr.i,pr.j)}-${Math.max(pr.i,pr.j)}" title="${esc(other)}：${esc(pr.headline)}">${(GRP_VERDICT[pr.verdict]||['—'])[0]}</td>`;
+ const head=`<tr><th></th>${r.people.map(p=>`<th>${esc(short(p.name,3))}</th>`).join('')}</tr>`;
+ const body=r.people.map((p,i)=>`<tr><th>${esc(short(p.name,4))}</th>${r.people.map((q,j)=>{
+  if(i===j)return `<td class="grp-self">${esc(short(p.name,2))}</td>`;
+  const pr=r.pairs.find(x=>(x.i===Math.min(i,j)&&x.j===Math.max(i,j)));
+  return pr?cellOf(pr,pr.a+' × '+pr.b):'<td class="grp-self">—</td>';
+ }).join('')}</tr>`).join('');
+ const net=r.network.map(n=>{
+  const dots=`<span class="grp-dots">${'<i data-v="support"></i>'.repeat(n.support)}${'<i data-v="challenge"></i>'.repeat(n.challenge)}${'<i data-v="divergent"></i>'.repeat(n.divergent)}${'<i data-v="flat"></i>'.repeat(n.flat)}</span>`;
+  return `<div class="grp-net-row"><b>${esc(n.name)}</b><span class="grp-role" data-role="${n.role}">${esc(n.roleText)}</span>${dots}</div>`;
+ }).join('');
+ const triadBlock=r.triads.count?`<article class="card"><h2>三人一组的形态</h2>
+  <p class="grp-sub">${[['allSupport','三方同盟'],['bridge','夹心/中间人'],['outcast','孤立一角'],['friction','三方互耗']].map(([k,l])=>`<span class="grp-tri-count"><b>${r.triads.counts[k]||0}</b>${l}</span>`).join('')}</p>
+  ${r.triads.items.map(t=>`<div class="grp-triad" data-k="${t.kind}"><b>${esc(t.names.join(' · '))}</b><p>${esc(t.text)}</p></div>`).join('')||'<p class="thin">没有一组三人的三条边都定得下来。</p>'}
+  ${r.triads.note?`<p class="thin">${esc(r.triads.note)}</p>`:''}</article>`:'';
+ const sh=r.shared;
+ const fiveBars=ELEMENTS_GRP.map(k=>`<div class="grp-bar"><span>${k}</span><i style="width:${Math.min(100,Math.round(sh.avg[k]||0))}%"></i><em>${sh.avg[k]||0}%</em></div>`).join('');
+ const missing=sh.missing.length?sh.missing.map(m=>`<span class="grp-miss">${m.element} <b>${m.count}</b>/${r.count} 人低于 5%${m.none?`（其中 ${m.none} 人近乎为零）`:''}</span>`).join(''):'<span class="thin">没有哪一行是多数人偏少的。</span>';
+ const triadTally=['火','土','风','水'].map(k=>`<span class="grp-tri-count"><b>${sh.triad[k]||0}</b>${k}象</span>`).join('');
+ const extr=r.extremes;
+ const extBlock=extr&&(extr.best||extr.worst)?`<article class="card"><h2>两对极端</h2>
+  ${extr.best?`<div class="grp-extreme" data-k="best"><b>最顺：${esc(extr.best.a)} × ${esc(extr.best.b)}</b><p>${esc(extr.best.text)}</p></div>`:''}
+  ${extr.worst?`<div class="grp-extreme" data-k="worst"><b>最吃力：${esc(extr.worst.a)} × ${esc(extr.worst.b)}</b><p>${esc(extr.worst.text)}</p></div>`:''}
+  <p class="thin">「最顺/最吃力」只是按四体系里助/耗的条数排的，没有量级——它说明方向，不说明程度。</p></article>`:'';
+ return `<p class="grp-headline">${esc(r.headline)}</p>
+ ${r.warnings.length?`<p class="grp-warn">${r.warnings.map(esc).join('')}</p>`:''}
+ <article class="card"><h2>两两矩阵</h2><div class="grp-matrix-wrap"><table class="grp-matrix"><thead>${head}</thead><tbody>${body}</tbody></table></div>
+  <p class="grp-legend">助＝偏助力 · 耗＝偏耗散 · 歧＝体系判定分歧 · 抵＝两相抵消 · 缺＝证据不足。点任意格看该对的分维依据。</p></article>
+ <article class="card"><h2>每个人在这组人里的位置</h2>${net}<p class="thin">只把两两的方向数了一遍，不是给人贴标签。</p></article>
+ ${triadBlock}
+ <article class="card"><h2>群体共性 <small>描述性统计</small></h2>
+  <p class="grp-sub">五行配比均值（${r.count} 人平均）</p>
+  <div class="grp-bars">${fiveBars}</div>
+  <p class="grp-sub">哪一行偏少</p><div class="grp-miss-row">${missing}</div>
+  <p class="grp-sub">太阳 / 月亮 / 上升的元素分布（共 ${r.count*3} 个位置）</p><div class="grp-miss-row">${triadTally}${sh.absent.length?`<span class="grp-miss">${sh.absent.join('、')}象 0 个位置</span>`:''}</div>
+  <p class="thin">${esc(sh.note)}</p></article>
+ ${extBlock}
+ <details class="compat-why"><summary>这个方法能说明什么、不能说明什么</summary><p>${esc(r.method)}</p></details>`;
+}
+const ELEMENTS_GRP=['木','火','土','金','水'];
+function pairDetailSheet(pr,ctx){
+ const rows=Object.entries(pr.dims||{}).map(([k,d])=>`<div class="grp-dim" data-v="${d.verdict||'unknown'}"><b>${GRP_DIM_LABEL[k]}</b><span class="grp-dim-tag">${(GRP_VERDICT[d.verdict]||['—'])[1]}</span><p>${esc(d.raw||'—')}</p><small>${esc(d.label||'')}</small></div>`).join('');
+ const d=ctx.sheet('toolSheet',pr.a+' × '+pr.b,`<article class="card"><h2>${esc(pr.headline)}</h2><p>${esc(pr.text||'')}</p>
+  ${pr.koota!=null?`<p class="thin">印度八科双向平均 ${pr.koota}/36${pr.doshas.length?' · 含 Dosha：'+pr.doshas.join('、'):''}</p>`:''}</article>
+  <article class="card"><h2>四维依据</h2>${rows}</article>`);
  return d;
 }
 

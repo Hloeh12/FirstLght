@@ -562,10 +562,30 @@ const GOCHARA_TABLE_HTML=`<table class="rpt-table rpt-gochara"><thead><tr><th>�
 const gocharaSec=[...gocharaIntro];
 if(gocharaSummary)gocharaSec.push(gocharaSummary);
 gloss['Gochara']='行运：行星此刻在天空的实时位置，对照本命上升起整宫落宫，看当下哪些生活领域正被「点亮」；短周期信号，须与大运/小运合看';
+gloss['Panchanga']='五要素历：Tithi 月相日、Vara 曜日、Nakshatra 月宿、Yoga 日月会和、Karana 半日。印占择日与仪式的底座，由出生时刻日月黄经推导';
+gloss['Tithi']='月相日：日月黄经差每 12° 为一日，30 日分白分（渐盈）与黑分（渐亏）各十五日';
+gloss['Karana']='半日：日月黄经差每 6° 为一个 Karana，一日之内两个，共 60 个，用于择时的小时内精度';
 gloss['整宫制 Gochara']='行运行星按其所在星座相对本命上升星座起算第几宫（非按行运盘自身上升），是 Parashari 标准过境口径';
+
+/* 一附、出生 Panchanga 五要素 */
+const pn=v.panchanga;
+const PANCHA_TABLE_HTML=pn?`<table class="rpt-table rpt-panchanga"><thead><tr><th>要素</th><th>本命取值</th><th>传统含义</th></tr></thead><tbody>
+<tr><td>Tithi 月相日</td><td>${pn.tithi.paksha}·${pn.tithi.name}（第 ${pn.tithi.index}/30 日）</td><td>${pn.tithi.paksha==='白分'?'白分渐盈，主「生长与开启」——起事、求学、置产、缔约的首选半月':'黑分渐亏，主「收束与内修」——清账、断舍、疗养、复盘更合节律'}；本日进度 ${Math.round((pn.tithi.progress||0)*100)}%</td></tr>
+<tr><td>Vara 曜日</td><td>${pn.vara?`${pn.vara.name}（${pn.vara.sanskrit}）`:'—'}</td><td>以出生当日的 planetary ruler 定一周节奏的底色；与生日主星同气者，该日所主之事天生顺手</td></tr>
+<tr><td>Nakshatra 月宿</td><td>${pn.nakshatra.name} · Pada ${pn.nakshatra.pada??'—'}（宿主${pn.nakshatra.lord||'—'}）</td><td>印占读人最细的一层：月宿定心智质地、情绪节律与本能反应方式，比月亮星座更贴身</td></tr>
+<tr><td>Yoga 日月会和</td><td>${pn.yoga.name}（${pn.yoga.zh}）· ${pn.yoga.nature}</td><td>日月黄经之和所成的 27 名，${pn.yoga.nature==='吉'?'吉名主顺遂，宜在此气场内推进要事':'凶名主阻滞，宜守成、宜化解，不宜在此气内硬启动新局'}</td></tr>
+<tr><td>Karana 半日</td><td>${pn.karana.name}（${pn.karana.zh}）· 第 ${pn.karana.index}/60</td><td>半日单元，用于择时的「小时内」精度；本 Karana 已过 ${Math.round((pn.karana.progress||0)*100)}%</td></tr>
+</tbody></table>`:'';
+const panchaLines=pn?[
+ `Panchanga（五要素历）是印占一切仪式与择日的底座——婚礼、开市、迁居、斋戒，乃至 Dasha 起算的校验，都先落在出生当日的这五项上。本命为【${pn.tithi.paksha}${pn.tithi.name}·${pn.vara?pn.vara.name:'—'}·${pn.nakshatra.name}宿·${pn.yoga.zh}瑜伽·${pn.karana.zh}半日】。`,
+ `读法：Tithi 定「力度」（宜开启还是宜收束），Vara 定「底色」（哪颗星当值），Nakshatra 定「质地」（月亮的落点，最贴身的一层），Yoga 定「气场」（吉凶名），Karana 定「刻度」（半日，用于精确择时）。五者合看，才是一张完整的出生历。`,
+ `当下月相：黄经差 ${pn.moonPhase.elongation}°，${pn.moonPhase.label}。若要在自己的生日、换运日或重要节点择时，优先取同 Paksha 的白分日、避开 Yogini 凶名与 Vishti（毗湿底）半日。`,
+ pn.method
+]:['Panchanga 五要素待排盘后生成。'];
 
 const sections=[
   {title:'一、上升与人生主轴',lines:overview},
+  {title:'一附、出生 Panchanga 五要素（择时底座）',lines:panchaLines,table:PANCHA_TABLE_HTML||undefined},
   {title:'二、行星力量评级',lines:powerLines,table:powerTable},
   {title:'三、Shadbala 六力审计',lines:shadLines,table:shadTable},
   {title:'三附、Graha Yuddha 行星战（力量修正）',lines:warIntro,table:WAR_TABLE_HTML||undefined},

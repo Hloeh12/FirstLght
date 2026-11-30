@@ -338,15 +338,38 @@ gloss['北交点']='月亮北交点（升交点）：今生灵魂要走向的成
 gloss['南交点']='月亮南交点（降交点）：前世或童年已熟练的惯性来处，代表舒适但会卡住你的旧模式，需要承认它然后不再依赖';
 gloss['业力轴']='北交与南交正好相对形成的一条轴线：南交是你从哪来（惯性），北交是你往哪去（成长），两者之间的拉扯是人生反复出现的核心课题';
 
+/* 五附、阿拉伯点（Lots） */
+const lots=w.lots;
+const pad=n=>String(n).padStart(2,'0');
+const lotLines=lots?[
+ `阿拉伯点（Lots）是古典占星里由上升、发光体与行星按固定公式推出的「敏感点」——它不发光、看不见，但在盘上被当作一个具体位置来读：落在哪一宫，就把那一宫的议题点亮一层。本盘为${lots.diurnal?'日间盘':'夜间盘'}，福点与精神点的公式因此互换，方向不能搞反。`,
+ ...lots.items.map(l=>`【${l.name}】${l.sign}${l.degree.d}°${pad(l.degree.m)}′ · 第${l.house??'—'}宫——${l.theme}。（算法：${l.formula}）`),
+ `用法提醒：点本身不判吉凶，判吉凶的是「这个点由谁守护、被谁相位、有没有被接纳」。福点与精神点一主身、一主心，两者落宫若分属「物质宫」与「心智宫」，说明你的安全感与成就感来源不同步，需要分别喂饱。`
+]:['阿拉伯点数据待排盘后生成。'];
+const LOT_TABLE_HTML=lots?`<table class="rpt-table"><thead><tr><th>点</th><th>落座</th><th>落宫</th><th>算法</th></tr></thead><tbody>${lots.items.map(l=>`<tr><td>${l.name}</td><td>${l.sign}${l.degree.d}°${pad(l.degree.m)}′</td><td>第${l.house??'—'}宫</td><td>${l.formula}</td></tr>`).join('')}</tbody></table>`:'';
+
+/* 五b、互容（Receptions） */
+const recs=(w.analysis&&w.analysis.receptions)||[];
+const recLines=recs.length?[
+ `互容（Reception）是古典占星判断「星体互救」的核心技法：一颗星落在另一颗星守护的星座里，等于客人进了主人的家——资源可以借用，但权力不对等。它能解释大量「相位明明不好、日子却过得去」的盘面：凶相位被互容接住，伤害会打折。`,
+ `本盘检出 ${recs.length} 组互容／接纳关系：`,
+ ...recs.map(r=>`· ${r.text}`),
+ `读法：互容本身不是吉相，而是「关系通道」——它让两颗星所主的宫位之间有了私下往来的可能。合盘中尤其关键：A 的星落进 B 的星所守护的星座，就是「一方持续供给、一方持续受惠」，方向必须看清，否则容易演成单方面付出。`
+]:['本盘未检出古典互容关系——这不等于人际资源匮乏，只是两颗星没有分别落进对方守护的星座。'];
+
 const sections=[
   {title:'一、核心三要素与人格骨架',lines:core},
   {title:'二、逐星解读（星座×宫位）',lines:planetIntro,html:planetSec},
   {title:'三、十二宫逐宫解读（宫头×宫内星×宫主星）',lines:houseIntro.concat(houseLines)},
   {title:'四、相位格局',lines:aspLines,table:aspTable},
   {title:'五、盘面格局与元素',lines:patternSec},
+  {title:'五附、阿拉伯点（福点·精神点·爱欲点等）',lines:lotLines,table:LOT_TABLE_HTML||undefined},
+  {title:'五b、互容与接纳（古典互救）',lines:recLines},
   {title:'六、所选时点行运触发点（星历实算）',lines:transitIntro,html:transitSec},
   {title:'六b、业力轴（北交点/南交点：今生方向×惯性来处）',lines:karmaLines},
   {title:'七、领域速览与成长建议',lines:domains}
  ];
+gloss['阿拉伯点']='Lots／Arabic Parts：由上升、日月与行星黄经按固定公式推导的敏感点，不发光但可落宫判读；日间盘与夜间盘公式互为镜像';
+gloss['互容']='Reception：一颗星落在另一颗星守护的星座里，形成「客人—主人」的资源借用关系，是古典占星判断星体互救的核心技法';
  return {title:'西洋占星 · 本命详批',sections,glossary:gloss,kind:'west'};
 }

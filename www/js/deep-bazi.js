@@ -424,6 +424,7 @@ const strengthSec=[
  `同样是「${ns.kind||'中和'}」，成因可以完全不同——有人靠月令当令，有人靠地支强根，有人靠天干帮身。拆开来看，才知道该补哪一块。`,
  ...strengthEvidence.map(x=>`${x}${/[。！]$/.test(x)?'':'。'}`),
  sb.verdict?`【结论】${sb.verdict}（力量来源评分 ${Number(sb.score||0).toFixed(1)} / ${sb.full||6.5}）。`:'',
+ sb.deDi?.length?`得地逐支核对：${sb.deDi.map(d=>`${d.pillar}${d.branch}（藏${d.stems.join('、')}）${d.strong?'本气强根':'余气弱根'}`).join('；')}——强根能任事承压，弱根只算「有牵连」，两者在扛财、抗压上的承载力差一个量级，别把弱根当强根用。`:null,
  sb.deLing?.ok&&sb.deDi?.length?'现实用法：令与地皆得，属于「起步就顺」的类型，重点在选对赛道，不必过度补短板。'
   :sb.deLing?.ok?'现实用法：得令而根浅，起势快但续航需靠积累——把资源沉淀成可复用的能力与团队。'
   :sb.deDi?.length?'现实用法：失令而得地，属于「靠根基硬扛」的类型，前期慢热，越到中后段越稳。'
@@ -570,7 +571,27 @@ const strengthSec=[
  if(data.shenshaMethod)shenshaLines.push(`查法口径：${data.shenshaMethod}`);
  const shenshaSec=shenshaLines.length?shenshaLines:['本命四柱未检出所列常用吉凶神煞——神煞是锦上添花的细断，无神煞不碍格局大局。'];
 
- /* 八、大运逐运详批 */
+ /* 运年关口（bazi-gate）：大运、流年与本命四柱的交叉结构 */
+ const gate=data.gate||{items:[],byYear:{},summary:{}};
+ const gateOf=year=>(gate.byYear||{})[year]||[];
+ const gateBadge=year=>{
+  const gs=gateOf(year);
+  const hi=gs.filter(g=>g.level==='high');
+  const pick=hi.length?hi:gs.filter(g=>g.level==='mid').slice(0,1);
+  return pick.length?` · <em class="rpt-gate" data-l="${hi.length?'high':'mid'}">${pick.map(g=>g.kind).join('／')}</em>`:'';
+ };
+ const gateText=year=>{
+  const gs=gateOf(year);
+  if(!gs.length)return '';
+  const pick=[...gs.filter(g=>g.level==='high'),...gs.filter(g=>g.level==='mid').slice(0,1)];
+  return `<b>关口：</b>${pick.map(g=>`${g.kind}——${g.evidence}。${g.advice}`).join('；')}`;
+ };
+ const gateHighAll=(gate.items||[]).filter(g=>g.level==='high');
+ const gateHighFuture=gateHighAll.filter(g=>g.year>=nowYear);
+ const gateFuture=(gate.items||[]).filter(g=>g.year>=nowYear);
+ const gateLead=gateFuture.length?`<p class="rpt-lede">未来十年共 ${gateFuture.length} 处结构性关口${gateHighFuture.length?`，其中高强 ${gateHighFuture.length} 处（${gateHighFuture.slice(0,6).map(g=>`${g.year} 年${g.kind}`).join('、')}）`:''}。关口指「结构被撼动」的年份，不是吉凶判决——把不可逆的大事安排在关口前后，比在关口当年硬推更省力。</p>`:'';
+
+/* 八、大运逐运详批 */
  const cycles=data.cycles||[],trend=data.trend;
  const cycleLines=cycles.map(c=>{
   const god=c.tenGod||tenGodOf(dayStem,c.stem);
@@ -585,7 +606,7 @@ const strengthSec=[
   const stageTag=stage==='当前'?` · <em class="rpt-stage rpt-stage-now">当前</em>`:stage==='已过'?` · <em class="rpt-stage">已过</em>`:'';
   return `<li><b>第${(c.index??0)+1}步 · ${c.age?`虚岁 ${c.age}–${c.age+9} · `:''}${c.startYear?c.startYear+'–'+(c.startYear+9)+' · ':''}${c.stem}${c.branch}（${G(god)}）${stageTag}</b><span><b>${endDot(t.head)}</b>事业：${endDot(t.career)}财运：${endDot(t.wealth)}感情：${endDot(t.love)}健康：${endDot(t.health)}${t.trend}${rel}。</span></li>`;
  }).join('');
- const cycleSec=cycleLines?`<ul class="rpt-list">${cycleLines}</ul>`:'大运数据待排盘后生成——在排盘页选择任意一步大运，本报告会随盘面同步更新。';
+ const cycleSec=cycleLines?`${gateLead}<ul class="rpt-list">${cycleLines}</ul>`:'大运数据待排盘后生成——在排盘页选择任意一步大运，本报告会随盘面同步更新。';
 
  /* 九、流年逐年详批 */
  // 旧实现直接铺 data.years（从出生那年起全生命周期），标题却写「未来十年」——
@@ -603,7 +624,7 @@ const strengthSec=[
   const clashText=groups.map(g=>g.label).join('、');
   // ●／▲／○ 紧跟在「·」后面会被读成「两个点」；语气改成带色标签，层级也更清楚
  const tone=delta==null?null:delta>3?['up','顺年']:delta<-3?['down','慎年']:['flat','平年'];
-  return `<li><b>${y.year}（${y.age??''}岁）${y.stem}${y.branch} · ${G(god)}${tone?` · <em class="rpt-tone" data-t="${tone[0]}">${tone[1]}</em>`:''}</b><span><b>${endDot(t.head)}</b>事业：${endDot(t.career)}财：${endDot(t.wealth)}感情：${endDot(t.love)}健康：${endDot(t.health)}${t.trend}${clashText?`与原局${clashText}——${groups.map(g=>g.text).join('；')}。`:'与原局无明显刑冲合害，按下列动作推进。'}</span></li>`;
+  return `<li><b>${y.year}（${y.age??''}岁）${y.stem}${y.branch} · ${G(god)}${tone?` · <em class="rpt-tone" data-t="${tone[0]}">${tone[1]}</em>`:''}${gateBadge(y.year)}</b><span><b>${endDot(t.head)}</b>事业：${endDot(t.career)}财：${endDot(t.wealth)}感情：${endDot(t.love)}健康：${endDot(t.health)}${t.trend}${clashText?`与原局${clashText}——${groups.map(g=>g.text).join('；')}。`:'与原局无明显刑冲合害，按下列动作推进。'}${gateText(y.year)?` ${gateText(y.year)}`:''}</span></li>`;
  }).join('');
  const yearSec=yearLines?`<p class="rpt-lede">以下从 ${yearList[0]?.year||nowYear} 年起，逐年给出 ${yearList.length} 年（虚岁见括号）。已过的年份不再列出——回看旧年对决策没有帮助。</p><ul class="rpt-list rpt-years">${yearLines}</ul>`:'流年数据待排盘后生成。';
 

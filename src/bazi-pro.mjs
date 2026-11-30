@@ -7,6 +7,7 @@ import {flowYears,tenGod,yearPillar,monthPillar,dayPillar,solarTerms} from './ba
 import {calculateTrueSolarTime} from './renhuai-engine.mjs';
 import {tiaoHouUse,detectCongGe} from './bazi-tiaohou.mjs';
 import {detectZhuanWang,detectHuaQi} from './bazi-zhuangge.mjs';
+import {baziGate} from './bazi-gate.mjs';
 
 export const stems='甲乙丙丁戊己庚辛壬癸',branches='子丑寅卯辰巳午未申酉戌亥';
 export const stemElements='木木火火土土金金水水',branchElements='水土木木土火火土金金土水';
@@ -336,6 +337,8 @@ const result={entry,pillars,cycles,years,months,days,hours,selected,relationship
   method:'流年与大运干支单独并入原局重算日主扶助度，口径与岁运提要一致。'
  };
  result.guidance=periodGuidance({...result,monthWindows});
+ // v1.0.0 运年关口：大运、流年与本命四柱的交叉结构（岁运并临/天克地冲/反吟/伏吟/三刑/会局/交运）
+ result.gate=baziGate({pillars,cycles,years,useful:natalStrength.useful,caution:natalStrength.caution});
  return result;
 }
 export function reverseBazi({pillars,start=1900,end=2100,lateZishi}){

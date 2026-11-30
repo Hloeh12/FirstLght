@@ -3,6 +3,7 @@ import {TROPICAL_YEAR_MS} from './time-constants.mjs';
 import {shadbala,bhavaBala,varshaphala} from './vedic-strong.mjs';
 import {ashtakavarga} from './ashtakavarga.mjs';
 import {yoginiDasha} from './yogini-dasha.mjs';
+import {panchanga} from './panchanga.mjs';
 export const DASHA_LORDS=['计都','金星','太阳','月亮','火星','罗睺','木星','土星','水星'];
 const years=[7,20,6,10,7,18,16,19,17],mansion=360/27;
 const norm=x=>((x%360)+360)%360;
@@ -33,6 +34,9 @@ export function vedicPro({birth,at}){
  result.bhavaBala=bhavaBala(result,strong);
  result.ashtakavarga=ashtakavarga(result);
  result.yogini=yoginiDasha(result,result.at);
+ // 出生时刻的 Panchanga 五要素：Tithi/Vara/Nakshatra/Yoga/Karana
+ const [ly,lm,ld]=String(full.meta.input?.dateStr||'').split('-').map(Number);
+ result.panchanga=panchanga({planets:result.planets,local:ly?{Y:ly,M:lm,D:ld}:null});
  const year=new Date(result.at).getUTCFullYear();
  const tz=Number(birth.city?.tz??8);
  // 时点行运底盘：以所选时刻的天象在出生地起一张恒星黄道整宫制 D1。

@@ -1,5 +1,6 @@
 import {DAY_MS,TROPICAL_YEAR_MS,SIDEREAL_MONTH_DAYS} from './time-constants.mjs';
 import {ayanamsa,bodyAt,housesAt} from './ephemeris.mjs';
+import {arabicLots} from './lots.mjs';
 import {baziFromInput} from './baziInput.mjs';
 import {analyze} from './analysis.mjs';
 import {Solar} from 'lunar-javascript';
@@ -48,7 +49,7 @@ export function houseOf(lon,cusps){
  for(let i=1;i<12;i++)if(x<normalize(cusps[i]-cusps[0]))return i;
  return 12;
 }
-function chartAt(date,city,cfg){
+function chartAt(date,city,cfg,gender=''){
  const ayan=cfg.sidereal?cfg.ayan:null,offset=ayan?ayanamsa(date,ayan):0;
  const h=housesAt(date,city,cfg.house),houseSystem=h.system,warning=h.warning;
  const asc=normalize(h.asc-offset),mc=normalize(h.mc-offset);
@@ -73,7 +74,8 @@ function chartAt(date,city,cfg){
  const analysis=analyze({planets:majors,asc:{sign:degree(asc).sign},aspects:aspects.filter(a=>majors.some(p=>p.key===a.aKey)&&majors.some(p=>p.key===a.bKey))});
  for(const p of raw)p.dignity=analysis.planets.find(x=>x.name===p.name)?.dignitySystem==='classical'?analysis.planets.find(x=>x.name===p.name).dignity:null;
  const patterns=patternsOf(majors,aspects,analysis.patterns);
- return {utc:date.toISOString(),houseSystem,warning,zodiac:cfg.sidereal?'sidereal':'tropical',ayan:cfg.ayan,offset,axes,cusps,planets:raw,aspects,analysis:{...analysis,patterns},diurnal};
+ return {utc:date.toISOString(),houseSystem,warning,zodiac:cfg.sidereal?'sidereal':'tropical',ayan:cfg.ayan,offset,axes,cusps,planets:raw,aspects,analysis:{...analysis,patterns},diurnal,
+  lots:arabicLots({asc,planets:raw,cusps,diurnal,gender})};
 }
 export function effectiveOrb(p,q,angle,cfg={}){
  const row=ASPECTS.find(x=>x[0]===angle);if(!row)return 0;
@@ -178,7 +180,7 @@ export function westernPro({birth,config,mode='natal',at}){
  const born=utcOf(birth),target=at?new Date(at):new Date();
  if(!Number.isFinite(+target)||target.getUTCFullYear()<1800||target.getUTCFullYear()>2399)throw Error('推运时间范围为 1800–2399');
  if(['secondary','tertiary','firdaria','profection'].includes(mode)&&target<born)throw Error('推运时间不能早于出生');
- const natal=chartAt(born,birth.city,cfg);
+ const natal=chartAt(born,birth.city,cfg,birth.gender);
  if(mode==='natal')return {mode,chart:natal};
  if(mode==='arc'){
   // 太阳弧： progressed 太阳黄经 − 本命太阳黄经 = 弧长；所有行星统一前进该弧

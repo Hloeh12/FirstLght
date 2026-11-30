@@ -2522,3 +2522,17 @@ body.dark .pm-ico{background:rgba(169,140,240,.16);color:#cb9cff}
 .dock-rail{justify-content:center}
 .dock-now{font-size:12px;color:#8a7f76;padding:0 2px;white-space:nowrap}
 body.dark .dock-now{color:#a79fb8}
+/* v1.8.0 庙旺汇总条：西占尊贵度四档与紫微主星亮度七档共用一套格子。
+   数字用 var(--ink)、底色半透明，明暗主题各自继承；档位只靠左边框色区分。 */
+.dignity-strip{display:flex;gap:5px;margin:9px 0}
+.dignity-strip .dignity-cell{flex:1;min-width:0;display:grid;justify-items:center;gap:1px;padding:7px 2px;border:1px solid var(--line);border-left-width:3px;border-radius:10px;background:rgba(127,127,127,.06)}
+.dignity-strip .dignity-cell b{font-size:1.08rem;line-height:1.1;color:var(--ink);font-variant-numeric:tabular-nums}
+.dignity-strip .dignity-cell small{font-size:.7rem;color:var(--muted)}
+.dignity-strip .dignity-cell[data-g="入庙"],.dignity-strip .dignity-cell[data-g="庙"]{border-left-color:#b4813f}
+.dignity-strip .dignity-cell[data-g="旺相"],.dignity-strip .dignity-cell[data-g="旺"]{border-left-color:#a666ad}
+.dignity-strip .dignity-cell[data-g="入弱"]{border-left-color:#c065a1}
+.dignity-strip .dignity-cell[data-g="落陷"]{border-left-color:#c43b72}
+.dignity-strip .dignity-cell[data-g="得"]{border-left-color:#8a68d0}
+.dignity-strip .dignity-cell[data-g="利"]{border-left-color:#7c9bd0}
+.dignity-strip .dignity-cell[data-g="平"],.dignity-strip .dignity-cell[data-g="不"]{border-left-color:#9c94a8}
+.dignity-strip .dignity-cell[data-g="陷"]{border-left-color:#c43b72}

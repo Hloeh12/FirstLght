@@ -1,6 +1,7 @@
 import {localDisplayTime} from './now.js';
 import {aspectBrowser,bindAspectBrowser,aspectMeaning} from './aspects.js';
 import {todaySky} from '../../src/today-sky.mjs';
+import {westDignitySummary} from '../../src/dignity-summary.mjs';
 import {bindWheel} from './wheel-gesture.js';
 import {$,esc,btn,stored,save,table,bars,symbols,zodiacNames,selectedRails} from './ui.js';
 
@@ -241,6 +242,19 @@ function shift(date,unit,n){
 }
 const dignityLabels={入庙:'庙',旺相:'旺',入弱:'陷',落陷:'落'};
 const dignityTerm={'庙':'入庙','旺':'旺相','陷':'入弱','落':'落陷'};
+/* 庙旺汇总条：只汇总 analysis 已给出的判定，不新增判据、不打分。
+   外行星只有现代守护的庙／弱两档，「旺相 0」不等于缺数据，必须写明。 */
+function dignityStrip(analysis){
+ const d=westDignitySummary(analysis);
+ if(!d.total)return '';
+ const order=[['入庙','庙'],['旺相','旺'],['入弱','陷'],['落陷','落']];
+ return `<article class="card" data-dignity-strip><h2>庙旺汇总 <small>${d.total} 颗星体</small></h2>
+  <div class="dignity-strip">${order.map(([g,short])=>`<span class="dignity-cell" data-g="${g}"><b>${d.counts[g]}</b><small>${short}</small></span>`).join('')}
+  ${d.neutral?`<span class="dignity-cell" data-g="平"><b>${d.neutral}</b><small>平</small></span>`:''}</div>
+  <p class="thin">${d.modernOnly?`其中 ${d.modernOnly} 颗外行星只有现代守护的庙／弱两档，没有旺相／落陷；`:''}${d.neutral?`${d.neutral} 颗不在四档内，记为平：`:''}均非缺数据。</p>
+  ${d.ruler?.dignity?`<p class="thin">命主星 ${esc(d.ruler.planet)} 落${esc(d.ruler.sign)}第${d.ruler.house}宫，状态「${esc(d.ruler.dignity)}」。</p>`:''}
+  <small>${esc(d.notice)}</small></article>`;
+}
 const degreeMinutes=x=>{
  const n=Math.round(Math.abs(x)*60);
  return Math.floor(n/60)+'°'+pad(n%60)+'′';
@@ -307,6 +321,7 @@ export function westernView(ctx){
   <div class="rail wts-step-rail" aria-label="时间步进">${step.map(([unit,n,title])=>btn(title,`data-unit="${unit}" data-step="${n}"`)).join('')}</div>
  </article>
  ${display?periodAnalysis(r,s):''}
+ ${display?dignityStrip(display.analysis):''}
  ${display?`<article class="card"><h2>四元素与三形态</h2>${bars(Object.fromEntries(Object.entries(display.analysis.elements.percentages).map(([k,v])=>[k,Number.isFinite(v)?v:0])))}
  <p class="thin">${display.analysis.elements.missing.length?'未覆盖 '+display.analysis.elements.missing.join('、'):'四元素均有星体'} · 主导 ${display.analysis.elements.dominant.join('、')}</p>
  ${bars(Object.fromEntries(Object.entries(display.analysis.modalities.percentages).map(([k,v])=>[k==='基本'?'本位':k,Number.isFinite(v)?v:0])))}</article>

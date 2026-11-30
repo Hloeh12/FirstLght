@@ -2,6 +2,7 @@ import {ZIWEI_FLOW_RULES as flowRules} from '../../www/js/rules.js';
 import {formatLocalDisplayTime} from './now.js';
 import {practicalZiwei} from '../../src/ziwei-practical.mjs';
 import {netFlow} from '../../src/ziwei-flying.mjs';
+import {ziweiBrightnessSummary} from '../../src/dignity-summary.mjs';
 import {playSuccessSound,reducedMotion} from './feedback.js';
 import {$,btn,esc,term,row,selectedRails,table} from './ui.js';
 import {bindSwipeTurn} from './swipe-turn.js';
@@ -267,6 +268,15 @@ function turnDecade(ctx,dir){
  ctx.state.activeTimeSystem='ziwei';
  setPeriod(ctx,{scope:'decadal',year:to.yearRange[0]});
 }
+/* 主星亮度汇总：只统计本盘亮度表已给出的逐宫亮度，不打分、不判吉凶。 */
+function brightnessStrip(chart){
+ const b=ziweiBrightnessSummary(chart);
+ if(!b.total)return '';
+ return `<article class="card" data-brightness-strip><h2>主星亮度汇总 <small>${b.total} 颗主星</small></h2>
+  <div class="dignity-strip">${[...'庙旺得利平不陷'].map(g=>`<span class="dignity-cell" data-g="${g}"><b>${b.counts[g]}</b><small>${g}</small></span>`).join('')}</div>
+  <p class="thin">${b.unrated?`${b.unrated} 颗无亮度标注，不计入分布；`:''}${b.covered} 颗已按本盘表标注。</p>
+  <small>来源：${esc(b.source)}。流派间逐宫亮度有出入，本表只作结构标注，不据此判吉凶或定应期。</small></article>`;
+}
 /* 宫际往来全表默认折叠：手机端首屏不被 12 宫表格占满，展开即可逐组核对。 */
 function ziweiNetCard(s){
  if(!(s.mode==='flying'||s.mode==='transform'&&s.filter!=='natal'))return '';
@@ -289,6 +299,7 @@ export function ziweiView(ctx,arrival=false){
  const mode=[['flying','飞星模式'],['triad','三合模式'],['transform','四化模式']];
  panel.innerHTML=`<section aria-label="紫微斗数">${ctx.birth?.timeUnknown?'<p class="time-unknown-note" role="note">出生时刻未知，命宫、身宫与生时星按正午 12:00 推定，仅供结构参考，不宜据此断具体应期；填入时刻后可重排。</p>':''}${board(ctx,s)}<article class="card" data-zi-laiyin>${z.laiyin?.laiYinPalace?`<h2>来因宫 · ${esc(z.laiyin.laiYinPalace)}</h2><p class="thin">生年天干落${esc(z.laiyin.laiYinPalace)}，此宫是本盘缘起；自化 ${z.laiyin.palaces.filter(q=>q.ziHua?.length).reduce((n,q)=>n+q.ziHua.length,0)} 处，详见各宫详情与四化模式。</p>`:''}</article>
  <article class="card" data-zi-practical>${practicalZiwei(s.chart,s.flow).map(x=>`<p><b>${esc(x.name+' · '+x.palace)}</b> ${esc(x.text)}</p>`).join('')||'<small>当前未触发双禄、禄冲或羊陀夹忌条件。</small>'}</article>
+ ${brightnessStrip(z)}
  ${ziweiNetCard(s)}
  <div class="segments liquid-glass" aria-label="紫微模式">${mode.map(([id,label])=>btn(label,`data-mode="${id}" aria-pressed="${id===s.mode}"`)).join('')}</div>
  ${s.mode==='transform'?'<div class="rail" aria-label="四化分析">'+[['natal','生年四化'],['self','自化分析'],['track','飞星轨迹']].map(([id,label])=>btn(label,`data-filter="${id}" aria-pressed="${s.filter===id}"`)).join('')+'</div>':''}

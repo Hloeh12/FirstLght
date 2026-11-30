@@ -827,3 +827,7 @@ body.dark .rectify-zhi span{background:rgba(169,140,240,.12);border-color:rgba(1
 body.dark .rectify-base{background:rgba(124,92,214,.16);color:#ddd3f7;border-color:rgba(169,140,240,.26)}
 body.dark #toolSheet button.rectify-add{background:rgba(169,140,240,.14)!important;color:#e0d6f8!important;border-color:rgba(169,140,240,.38)!important}
 body.dark #toolSheet button.rectify-del{background:rgba(255,255,255,.07)!important;color:#cfc6e2!important;border-color:rgba(169,140,240,.26)!important}
+
+/* ---------- 16) 小限表当前年高亮 / 古法章小节标题 ---------- */
+.rpt-table tr.rpt-now-row td{background:var(--lv-fill-1);color:var(--lv-on-fill);font-weight:600}
+body.dark .rpt-table tr.rpt-now-row td{background:rgba(169,140,240,.18);color:#e6def8}

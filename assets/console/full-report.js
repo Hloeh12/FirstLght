@@ -10,6 +10,20 @@ import {baziGrid} from './bazi.js';
 import {northIndianChart} from './vedic.js';
 import {wheel} from './western.js';
 import {divisional} from '../../src/vargas.mjs';
+
+/* 导语里的「全文N章：一、二、三…」不再手写。
+   0.95/0.96/0.97 连续三版的更新条目都在干同一件事——把导语的章数从 n 改成 n+1，
+   就是因为这份清单是常量。sections 数组才是唯一真相，此处从它生成；
+   章数、章名任一改动都自动同步，测试另断言二者一致。 */
+const CN_NUM=['零','一','二','三','四','五','六','七','八','九','十','十一','十二','十三','十四','十五','十六','十七','十八','十九','二十'];
+function chapterLead(report){
+ const names=(report?.sections||[]).map(s=>String(s.title||'')
+  .replace(/^[一二三四五六七八九十]+[附b]?、/,'')   // 去掉「三、」「一附、」「十二b、」
+  .replace(/（[^）]*）$/,'')                        // 去掉尾部括注，避免清单过长
+  .trim()).filter(Boolean);
+ return `全文${CN_NUM[names.length]||names.length}章：${names.join('、')}`;
+}
+export {chapterLead};
 // v0.62.0：报告速览——把已算好的字段摆成指标、把正文结论提到第一屏并挂回章节。
 import {buildBrief,briefHtml} from './report-brief.js';
 
@@ -195,7 +209,7 @@ function composeSystemReport(state,names){
   return {cover,title:report.title,characters:charactersOf(report.sections),kind:'bazi',gege:report.gege,
    chartHtml:natal.bazi,chartTitle:'本命总览 · 八字四柱（终身不变）',
    chartCaption:'此为本命原局四柱，终身不变；若要查看某个大运/流年/流月叠加后的四柱，请用「时点」Tab 生成时点专项报告。',
-   lead:`日主 ${esc(data.dayMaster?.stem||'—')}${esc(data.dayMaster?.element||'')} · ${esc(data.strength?.kind||'待定')} · 扶助 ${Number(data.strength?.support||0).toFixed(1)}% · 判定${esc(report.gege||'格局')}。全文十三章：命局格局、三垣与力量来源、性格、事业、财富、婚姻、健康、神煞、大运逐运详批、流年逐年详批、流月逐月详批、流日与流时择时${selected?`（当前选中：${esc(selected)}）`:''}——每个术语都附白话。`,
+   lead:`日主 ${esc(data.dayMaster?.stem||'—')}${esc(data.dayMaster?.element||'')} · ${esc(data.strength?.kind||'待定')} · 扶助 ${Number(data.strength?.support||0).toFixed(1)}% · 判定${esc(report.gege||'格局')}。${chapterLead(report)}${selected?`（当前选中：${esc(selected)}）`:''}——每个术语都附白话。`,
    body:sectionHtml(report),sections:report.sections};
  }
  if(system==='ziwei'){
@@ -205,7 +219,7 @@ function composeSystemReport(state,names){
   const life=(chart.palaces||[]).find(p=>p.name==='命宫');
   const lifeStars=life?.majorStars?.length?life.majorStars:life?.borrowedStars||[];
   return {cover,title:flow?`紫微 · ${flow.label||'流年'}详批`:'紫微斗数 · 全盘详批',characters:charactersOf(report.sections),kind:'ziwei',
-   lead:`命宫在 ${esc(life?.earthlyBranch||'待定')}，${lifeStars.length?'主星 '+esc(lifeStars.map(s=>s.name).join('、')):'空宫借星'} · ${esc(chart.fiveElementsClass||'')}。全文十章：命盘总览、三方四正、十二宫逐宫详解、生年四化、大限逐限详批、流年逐流年详批（未来十年）${flow?'、所选流年指向性事件':''}、流月逐月详批（斗君起正月）、流日与流时、综合建议——流年命宫按年支定位、四化按年干飞布，逐年逐月可核。`,
+   lead:`命宫在 ${esc(life?.earthlyBranch||'待定')}，${lifeStars.length?'主星 '+esc(lifeStars.map(s=>s.name).join('、')):'空宫借星'} · ${esc(chart.fiveElementsClass||'')}。${chapterLead(report)}——流年命宫按年支定位、四化按年干飞布，逐年逐月可核。`,
    body:sectionHtml(report),sections:report.sections};
  }
  if(system==='vedic'){
@@ -214,7 +228,7 @@ function composeSystemReport(state,names){
   return {cover,title:report.title,characters:charactersOf(report.sections),kind:'vedic',
    chartHtml:natal.vedic,chartTitle:'本命总览 · 印度占星 D1（终身不变）',
    chartCaption:'此为本命 D1 本命盘，终身不变；行运盘/返照盘随时点变化，请在「时点」Tab 按所选时间生成。',
-   lead:`Lahiri 恒星黄道 · 整宫制。上升 ${esc(v.lagna||'待定')}，九曜 ${(v.planets||[]).length} 颗，Vimshottari 大运 ${(v.dashas||[]).length} 段，命格 ${esc((report.yogas||[]).length)} 组成立${v.varshaphala?`，岁运盘 ${v.varshaphala.year} 年已起`:`''`}。全文十六章：上升主轴、行星力量评级、Shadbala 六力审计、Graha Yuddha 行星战（力量修正）、Ashtakavarga 八分点、Yoga 命格、九曜落宫、大运逐运详批、小运细分、Yogini 八女神短周期运、十三盘专项（D2–D60）、十二宫力量审计、岁运 Varshaphala、Gochara 行运联动、Jaimini 派专项（Karaka·Chara Dasha·Arudha）、人生格局总结。`,
+   lead:`Lahiri 恒星黄道 · 整宫制。上升 ${esc(v.lagna||'待定')}，九曜 ${(v.planets||[]).length} 颗，Vimshottari 大运 ${(v.dashas||[]).length} 段，命格 ${esc((report.yogas||[]).length)} 组成立${v.varshaphala?`，岁运盘 ${v.varshaphala.year} 年已起`:`''`}。${chapterLead(report)}。`,
    body:sectionHtml(report),sections:report.sections};
  }
  if(system==='synastry'){
@@ -224,7 +238,7 @@ function composeSystemReport(state,names){
   const otherName=syn.otherName||syn.name||otherCase?.name||'另一方';
   const report=withGlossary(buildSynastryDeepReport(result,profile.name,otherName));
   return {cover,title:report.title,characters:report.characters,kind:'synastry',
-   lead:`${esc(profile.name||'甲方')} 与 ${esc(otherName)} 的合盘：综合契合度 ${esc(result.fit?.percent??result.percent??'—')}%。全文十章：关系总览、日月金火五星对照、跨盘相位逐条详解、八科逐科化解、月亮星宿与 D9 互参、干支三镜合参、八字合婚专项、紫微合盘、合盘行运触发（当下关系 timing）、经营指南——每组相位都写明「剧情怎么上演、怎么接招」。`,
+   lead:`${esc(profile.name||'甲方')} 与 ${esc(otherName)} 的合盘：综合契合度 ${esc(result.fit?.percent??result.percent??'—')}%。${chapterLead(report)}——每组相位都写明「剧情怎么上演、怎么接招」。`,
    body:sectionHtml(report),sections:report.sections};
  }
  // west 及未知体系兜底：显式分支，避免未来新体系再误落本命模板
@@ -235,7 +249,7 @@ function composeSystemReport(state,names){
  return {cover,title:report.title,characters:charactersOf(report.sections),kind:'west',
   chartHtml:natal.west,chartTitle:'本命总览 · 西洋本命盘（终身不变）',
   chartCaption:'此为本命盘，终身不变；行运/次限/返照外圈随时点变化，请在「时点」Tab 按所选时间生成。',
-  lead:`太阳在${esc(w.planets?.find(p=>p.key==='sun')?.sign||'待定')}、月亮在${esc(w.planets?.find(p=>p.key==='moon')?.sign||'待定')}、上升${esc(ascText)}。全文八章：核心三要素、逐星解读、十二宫逐宫解读（宫头×宫内星×宫主星）、相位格局、盘面格局与元素、所选时点行运触发点（星历实算）、业力轴（北交点/南交点：今生方向×惯性来处）、领域速览——逐星成段、格局可核。`,
+  lead:`太阳在${esc(w.planets?.find(p=>p.key==='sun')?.sign||'待定')}、月亮在${esc(w.planets?.find(p=>p.key==='moon')?.sign||'待定')}、上升${esc(ascText)}。${chapterLead(report)}——逐星成段、格局可核。`,
   body:sectionHtml(report),sections:report.sections};
 }
 

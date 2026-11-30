@@ -336,6 +336,20 @@ const sanction=[
  }).join('');
  const decadesSec=decadeLines?`<ul class="rpt-list rpt-decades">${decadeLines}</ul>`:'大限资料待排盘后生成——紫微的十年剧本按大限宫逐限展开，本报告在排盘后自动列出每限主题。';
 
+ /* 五附、小限与童限：大限管十年舞台，小限管当年戏份 */
+ const minorAll=chart?.minorLimits||[];
+ const curDecade=(chart?.decades||[]).find(d=>Array.isArray(d.yearRange)&&d.yearRange[0]<=nowYear&&nowYear<=d.yearRange[1]);
+ const minorRows=minorAll.filter(x=>curDecade?x.age>=curDecade.ageRange[0]&&x.age<=curDecade.ageRange[1]:x.age<=12);
+ const minorTable=minorRows.length?`<table class="rpt-table"><thead><tr><th>虚岁</th><th>年份</th><th>小限宫</th><th>宫中主星</th></tr></thead><tbody>${minorRows.map(x=>`<tr${x.year===nowYear?' class="rpt-now-row"':''}><td>${x.age}</td><td>${x.year}</td><td>${pnOf(x.palace)}</td><td>${x.majors?.length?x.majors.join('、'):'空宫（借对宫）'}</td></tr>`).join('')}</tbody></table>`:'';
+ const minorSec=[
+  chart?.childhood?.note||'',
+  `小限：虚岁一岁起命宫，男顺女逆，一年一宫，十二岁一轮。上表为${curDecade?`当前大限（${curDecade.ageRange.join('–')}岁）`:'本盘前十二年'}的小限落宫——大限管十年「舞台」，小限管当年「戏份」，两者落宫不同，断流年须两宫合看：小限宫主星＝当年的主要剧情，与本宫、对宫、三方的四化是否互引，决定这一年是「被推上台」还是「自己在演」。`,
+  '读法提示：小限落在本宫＝当年回到自我议题；落在对宫＝外力主导、被动应对；落在三方（财帛/官禄/迁移）＝该领域被点亮。小限只作当年定盘参考，不作终身判断。'
+ ].filter(Boolean).join('\n');
+ gloss['小限']='紫微断流年的传统方法：虚岁一岁起命宫，男顺女逆，一年一宫，十二岁一轮；与大限（十年一宫）交叉使用，大限定十年舞台、小限定当年戏份。';
+ gloss['童限']='起限之前的幼年段。第一部大限起于 2–6 岁（由五行局决定），此前不按大限论，以年支起小限、参看父母宫与月日时。';
+ const minorBlock=minorTable?`<p class="rpt-lede">${minorSec.split('\n')[0]}</p>${minorTable}<p class="rpt-lede">${minorSec.split('\n').slice(1).join('')}</p>`:`<p class="rpt-lede">${minorSec}</p>`;
+
  /* 六、流年逐流年详批（未来十年）——流年命宫按年支定位，流年四化按年干飞布 */
  const flowDecadeLines=Array.from({length:10},(_,i)=>{
   const year=nowYear+i;
@@ -496,6 +510,7 @@ const advice=[
   {title:'三、十二宫逐宫详解',lines:[],html:palacesSec},
   {title:'四、生年四化与人生课题（含四化飞星轨迹）',lines:sihuaSec,html:flyTable||undefined},
   {title:'五、大限逐限详批（十二个十年）',lines:[],html:decadesSec},
+  {title:'五附、小限与童限（当年戏份与幼年段）',lines:[],html:minorBlock},
   {title:'六、流年逐流年详批（未来十年）',lines:flowDecadeIntro,html:flowDecadeSec},
  {title:'七、流年指向性事件（所选流年）',lines:flowSec},
  {title:'八、流月逐月详批（斗君起正月 · 十二个月）',lines:flowMonthIntro,html:flowMonthSec},

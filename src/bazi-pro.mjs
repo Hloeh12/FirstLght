@@ -339,7 +339,33 @@ const result={entry,pillars,cycles,years,months,days,hours,selected,relationship
  result.guidance=periodGuidance({...result,monthWindows});
  // v1.0.0 运年关口：大运、流年与本命四柱的交叉结构（岁运并临/天克地冲/反吟/伏吟/三刑/会局/交运）
  result.gate=baziGate({pillars,cycles,years,useful:natalStrength.useful,caution:natalStrength.caution});
+ result.minorLuck=minorLuckSeries({pillars,cycles,years,gender:birth?.gender});
  return result;
+}
+
+/* 小运（童限）：起运之前逐年一位，男顺女逆。
+   据《三命通会》「小运男命顺行、女命逆行，皆从生时干支起，一岁一位」——
+   一岁即本命时柱，此后每年在六十甲子上进（男）或退（女）一位，
+   行至交大运之年为止（本例起运 5.55 岁，则 1–5 岁由小运行事）。
+   用途：1 岁到起运这段人生，大运尚未起步，传统以小运补位；
+   它是「时柱的逐年推演」，不是第二套大运，量级与断法都轻于大运。 */
+function minorLuckSeries({pillars,cycles,years,gender}){
+ const hour=pillars?.[3];
+ if(!hour||!stems.includes(hour.stem)||!branches.includes(hour.branch))return [];
+ const gzIdx=(st,b)=>{for(let i=0;i<60;i++)if(stems[i%10]===st&&branches[i%12]===b)return i;return -1;};
+ const base=gzIdx(hour.stem,hour.branch);
+ if(base<0)return [];
+ const dir=gender==='女'?-1:1;
+ const startAge=Number(cycles?.[0]?.exactAge??cycles?.[0]?.age??6);
+ const until=Math.max(1,Math.min(12,Math.ceil(startAge)-1));
+ const birthYear=years?.[0]?.year;
+ const out=[];
+ for(let age=1;age<=until;age++){
+  const i=((base+dir*(age-1))%60+60)%60;
+  out.push({age,year:birthYear!=null?birthYear+age-1:null,stem:stems[i%10],branch:branches[i%12],
+   gz:stems[i%10]+branches[i%12],note:age===1?'起于时柱，一岁一位':''});
+ }
+ return out;
 }
 export function reverseBazi({pillars,start=1900,end=2100,lateZishi}){
  if(!Array.isArray(pillars)||pillars.length!==4||pillars.some(p=>typeof p!=='string'||p.length!==2||!stems.includes(p[0])||!branches.includes(p[1])))throw Error('请依次输入四组有效干支');

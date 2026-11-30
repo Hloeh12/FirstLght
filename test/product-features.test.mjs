@@ -204,7 +204,7 @@ test('紫微流月流日：斗君起正月、十二月逐月成条、流日整�
  // 即便用户未选任何流限（flow=null），流日流时也应自足生成
  for(const f of [flow,null]){
   const r=buildZiweiDeepReport(chart,f);
-  assert.equal(r.sections.length,10,'紫微报告应为十章');
+  assert.equal(r.sections.length,11,'紫微报告应为十一章（v1.1.0 新增小限与童限）');
   const monthSec=r.sections.find(x=>x.title.includes('流月逐月'));
   assert.ok(monthSec,'应存在流月逐月章节');
   const monthHtml=monthSec.html||'';

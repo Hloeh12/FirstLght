@@ -23,6 +23,33 @@ function validateAstroType(value='heaven'){
  if(!['heaven','earth','human'].includes(value))throw new Error('无效盘式');
  return value;
 }
+/* 小限：虚岁一岁起命宫，男顺女逆，一年一宫，十二年一轮。
+   与大限的关系：大限管十年「舞台」，小限管当年「戏份」——两者落宫不同、主星不同，
+   传统断法要看小限宫与本宫、对宫、三方的主星与四化是否互相引动。 */
+function minorLimitSeries(palaces,gender,birthYear){
+ const ming=palaces.find(p=>p.name==='命宫');
+ if(!ming||!Number.isFinite(birthYear))return [];
+ const dir=gender==='女'?-1:1;
+ const out=[];
+ for(let age=1;age<=120;age++){
+  const b=((ming.branch+dir*(age-1))%12+12)%12;
+  const p=palaces.find(x=>x.branch===b);
+  out.push({age,year:birthYear+age-1,palace:p?.name||'',branch:b,
+   majors:(p?.majorStars||[]).map(s=>s.name)});
+ }
+ return out;
+}
+/* 童限：起限之前（第一部大限的第一个虚岁前）统称童限，以年支起小限/以月日参看，
+   不作正式大限论。这里只给边界与口径，不代断吉凶。 */
+function childhoodLimit(decades,minorLimits){
+ const first=decades?.[0]?.ageRange?.[0];
+ if(!Number.isFinite(first)||first<=1)return {untilAge:0,note:'本盘出生即起大限，无童限段。'};
+ const age=first-1;
+ const at=minorLimits.find(x=>x.age===age);
+ return {untilAge:age,
+  note:`${age===1?'虚岁 1 岁':`虚岁 1–${age} 岁`}为童限（第一部大限自 ${first} 岁起）。童限不按大限论，以年支起小限、参看月日时与父母宫；本盘童限末位落在${at?at.palace:'—'}，该位主星${at?.majors?.length?at.majors.join('、'):'空宫'}。`};
+}
+
 export function ziweiChart(input){
  const {dateStr,timeIndex,gender}=input;
  const astroType=validateAstroType(input.astroType),ziweiLeap=leapPolicy(input.ziweiLeap);
@@ -69,7 +96,12 @@ export function ziweiChart(input){
   p.annualStars=[ring?.suiqian12,ring?.jiangqian12].filter(Boolean);
  }
  const decades=a.decadalList().map(({palaceName,ageRange,yearRange})=>({palaceName,ageRange,yearRange}));
- return {leapPolicy:ziweiLeap,leapLabel:ZIWEI_LEAP_RULES[ziweiLeap],school,astroType,decades,effectiveDate,effectiveTimeIndex:hour,soul:c.mingZhu,body:c.shenZhu,fiveElementsClass:c.wuxingJuName,lunarDate:JSON.stringify(c.lunarInfo),palaces,patterns,correction,laiyin,sihua:palaces.flatMap(p=>p.stars.filter(s=>s.siHua).map(s=>({star:s.name,type:s.siHua,palace:p.name}))),source:'Renhuai123/ziwei-doushu a600484 · MIT · iztro',rules:{school:school.id,lateZishi:input.lateZishi||'next-day',brightness:'QS（斗数全书）上游默认表',dataset:false}};
+ // 小限：一岁一宫，男顺女逆，起于命宫（《紫微斗数全书》通行法）。
+ // 十二岁一轮回，与大限（十年一宫）交叉，是断流年吉凶的传统主力之一。
+ const birthYear=Number(String(input.dateStr||'').slice(0,4))||NaN;
+ const minorLimits=minorLimitSeries(palaces,gender,birthYear);
+ const childhood=childhoodLimit(decades,minorLimits);
+ return {leapPolicy:ziweiLeap,leapLabel:ZIWEI_LEAP_RULES[ziweiLeap],school,astroType,decades,minorLimits,childhood,effectiveDate,effectiveTimeIndex:hour,soul:c.mingZhu,body:c.shenZhu,fiveElementsClass:c.wuxingJuName,lunarDate:JSON.stringify(c.lunarInfo),palaces,patterns,correction,laiyin,sihua:palaces.flatMap(p=>p.stars.filter(s=>s.siHua).map(s=>({star:s.name,type:s.siHua,palace:p.name}))),source:'Renhuai123/ziwei-doushu a600484 · MIT · iztro',rules:{school:school.id,lateZishi:input.lateZishi||'next-day',brightness:'QS（斗数全书）上游默认表',dataset:false}};
 }
 export function ziweiFlow({dateStr,timeIndex,gender,flowYear,astroType,scope,month,day,ziweiSchool:schoolId,ziweiLeap}){
   const school=ziweiSchool(schoolId);

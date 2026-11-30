@@ -1,6 +1,7 @@
 // 八字深度知识库：面向「问真八字 / 测测」级别的详批。
 // 全部断语由当前盘面数据驱动（格局、十神配置、神煞落柱、大运流年干支），
 // 术语首次出现附白话括注，末尾自动汇总术语小词典；不臆造无盘面依据的事件。
+import {classicsReading} from '../../src/bazi-classics.mjs';
 const STEMS='甲乙丙丁戊己庚辛壬癸',BRANCHES='子丑寅卯辰巳午未申酉戌亥';
 const GLOSS={};
 
@@ -606,7 +607,9 @@ const strengthSec=[
   const stageTag=stage==='当前'?` · <em class="rpt-stage rpt-stage-now">当前</em>`:stage==='已过'?` · <em class="rpt-stage">已过</em>`:'';
   return `<li><b>第${(c.index??0)+1}步 · ${c.age?`虚岁 ${c.age}–${c.age+9} · `:''}${c.startYear?c.startYear+'–'+(c.startYear+9)+' · ':''}${c.stem}${c.branch}（${G(god)}）${stageTag}</b><span><b>${endDot(t.head)}</b>事业：${endDot(t.career)}财运：${endDot(t.wealth)}感情：${endDot(t.love)}健康：${endDot(t.health)}${t.trend}${rel}。</span></li>`;
  }).join('');
- const cycleSec=cycleLines?`${gateLead}<ul class="rpt-list">${cycleLines}</ul>`:'大运数据待排盘后生成——在排盘页选择任意一步大运，本报告会随盘面同步更新。';
+ const minorLuck=data.minorLuck||[];
+ const minorLead=minorLuck.length?`<p class="rpt-lede">起运之前没有大运，传统以小运补位：一岁起于时柱（本盘 ${pillars[3]?.stem||''}${pillars[3]?.branch||''}），男顺女逆、一年一位，行至交大运之年为止。本盘为 ${minorLuck.map(m=>`${m.age}岁 ${m.gz}（${tenGodOf(dayStem,m.stem)}）`).join('、')}——这 ${minorLuck.length} 年的底色是「时柱的逐年推演」，量级远轻于大运，只作幼年断法的参考，不必按大运的强度去读。</p>`:'';
+ const cycleSec=cycleLines?`${gateLead}${minorLead}<ul class="rpt-list">${cycleLines}</ul>`:'大运数据待排盘后生成——在排盘页选择任意一步大运，本报告会随盘面同步更新。';
 
  /* 九、流年逐年详批 */
  // 旧实现直接铺 data.years（从出生那年起全生命周期），标题却写「未来十年」——
@@ -726,6 +729,35 @@ const dayHourHtml=`${dayCards?`<div class="rday-sec"><p class="rday-sec-t">所�
   `【边界】本报告由命盘证据逐条推导：格局取月令透干、断语随十神与刑冲合害触发、年份由干支与喜忌对应，术语白话见下节词典。传统术数供文化与自我观察参考，不构成事实预测、投资或医疗建议；重大决定请以现实信息为准。`
  ];
 
+ /* 十二附、古法参看：把 bazi-classics 的五部古籍断法接进本命报告。
+    此前 classicsReading 是零 import 的死代码——算法与原文都在，只是没人调用。
+    断法口径：以「当下大运」为时点，五部古籍并列出据，不用现代子平的一套话说完。 */
+ const classicsSec=(()=>{
+  try{
+   const y0=new Date().getFullYear();
+   const cy=(data.cycles||[]).find(c=>c.startYear<=y0&&y0<=(c.startYear+9))||(data.cycles||[])[0];
+   const yr=(data.years||[]).find(y=>y.year===y0);
+   const god=cy?tenGodOf(dayStem,cy.stem):sampleGod;
+   const elem=elementOfGod(god,dayStem),roles=ns.roles||{};
+   const role=(roles.useful||[]).includes(elem)?'useful':((roles.avoid||[]).includes(elem)||(roles.enemy||[]).includes(elem))?'caution':'neutral';
+   const blocks=classicsReading({
+    god,role,strengthKind:ns.kind||'',gz:cy?`${cy.stem}${cy.branch}`:'',
+    luckName:'大运',luckGZ:cy?`${cy.stem}${cy.branch}`:'',
+    yearName:'流年',yearGZ:yr?`${yr.stem}${yr.branch}`:'',
+    monthBranch:pillars[1]?.branch||'',tiaoHouNote:TIAOHOU[pillars[1]?.branch||'']||'',
+    careerNote:'',wealthNote:'',windfallNote:'',loveNote:''
+   });
+   const lines=[`本节以「当下时点」为口径：${cy?`大运 ${cy.stem}${cy.branch}（${cy.startYear} 起）`:'未起运'}，${yr?`流年 ${yr.stem}${yr.branch}`:'当前流年未定'}，日主${dayStem}为${ns.kind||'待定'}。`];
+   // 只展开「事业」一域：正财/偏财/感情三段的「本盘对照」都以同一个时点十神立论，
+   // 四段并排会把同一句话重复四遍。三域的逐域对照属于时点专项报告的用法，不在本命报告里凑篇幅。
+   const keep=/总纲|事业|应期|调候|边界/;
+   blocks.forEach(b=>{if(!keep.test(b.title||''))return;lines.push(`◆ ${b.title}`);lines.push(...(b.lines||[]));});
+   lines.push('（正财、偏财、感情三域的逐域古籍对照，以「当下十神」为纲在时点专项报告中展开；本命报告只取总纲、事业、应期、调候与边界。）');
+   lines.push('本节为古法旁参，与前面各章的现代子平断法并列，不作重复结论——两处若口径有出入，以盘面证据（干支、旺衰、刑冲）为准，不以哪一派「说法好听」为准。');
+   return lines;
+  }catch(e){return null;}
+ })();
+
 const sections=[
  {title:'一、命局总览与格局',lines:overview,table:pillarTable},
  {title:'二、命局根基：三垣与四柱力量来源',lines:strengthSec,table:tripleTable},
@@ -742,6 +774,7 @@ const sections=[
   `用法：合月签约合作、冲月防守缓冲、喜用月推进要事、忌神月收尾复盘——把一年的大事排进对的月份，就是「择时而动」。`
  ]:[],html:months.length?monthSec:undefined},
  {title:'十二、流日与流时（择时落到日与时）',lines:daySec.length||hourSec.length?[...daySec,...hourSec]:['在排盘页选到具体流月后，此处将逐日列出流日干支与原局的冲合，并给出十二时辰的宜忌。'],html:dayHourHtml||undefined},
+ {title:'十二附、古法参看（五部古籍并参）',lines:classicsSec||['古籍模块调用失败，本节跳过——其余各章不受影响。']},
  {title:'十三、趋吉避凶总则',lines:advice}
 ];
  const glossary={...gloss};

@@ -354,6 +354,22 @@ const asthaLines=astha?.valid?[
     return `<li class="${isNow?'rpt-now':''}"><b>${M.lord}运之${x.lord}小运 · ${fmt(x.start)} 至 ${fmt(x.end)}${isNow?' · 【当前小运】':''}${isWindow?' · ★兑现波段':''}</b><span>${x.lord}主星${lp?`落第${lp.house}宫（${HOUSE_THEME[lp.house]}）`:''}。主轴：${theme.best||''}${theme.watch?'；防：'+theme.watch:''}。判读＝大运舞台（${M.lord}）×小运波段（${x.lord}）：${M.lord===x.lord?`小运与大运同主——该波段大运主题以最强音呈现，是整段大运的定点年。`:`以${x.lord}的方式兑现${M.lord}的议题（如${M.lord}运遇${x.lord}小运：${theme.best||'见上'}）。`}${isWindow?`【★兑现波段】${x.lord}主${dBw.peakSign}——正是${M.lord}大运主星 BAV 峰值星座（对应第${dBw.peakHouse}宫，SAV ${dBw.sav??'—'}），此小运最可能把本运主题落地，重点把握。`:''}</span></li>`;
    }).join('');
    antarLines.push(`<li class="rpt-group"><b>${M.lord}大运（${fmt(M.start)} 至 ${fmt(M.end)}）内的九段小运</b><ul class="rpt-list">${rows}</ul></li>`);
+   /* 细运 Pratyantar：把「当前小运」再切九段。印占实务里「定到月」靠的就是这一层——
+      大运定十年主题、小运定一两年波段、细运定到两三个月，三级叠加才谈得上应期。 */
+   const curSub=subs.find(x=>x.start.getTime()<=now2&&now2<x.end.getTime());
+   if(mi===activeIdx&&curSub){
+    const ppT=curSub.end.getTime()-curSub.start.getTime(),ppIdx=SEQ.indexOf(curSub.lord);
+    if(Number.isFinite(ppT)&&ppT>0&&ppIdx>=0){
+     const pps=SEQ.map((_,i)=>SEQ[(ppIdx+i)%9]).map((lord,i,all)=>{
+      const ratio=SEQ_YEARS[lord]/120;
+      const prev=all.slice(0,i).reduce((sum,x)=>sum+SEQ_YEARS[x]/120,0);
+      const st=new Date(curSub.start.getTime()+ppT*prev),en=new Date(curSub.start.getTime()+ppT*(prev+ratio));
+      return {lord,start:st,end:en,isNow:st.getTime()<=now2&&now2<en.getTime()};
+     });
+     const ppRows=pps.map(x=>`<li class="${x.isNow?'rpt-now':''}"><b>${x.lord} · ${fmt(x.start)} 至 ${fmt(x.end)}${x.isNow?' · 【当前细运】':''}</b><span>${x.isNow?'当下这两三个月的主调星：小事看它落宫，大事看它是否有本命吉瑜伽或凶克——细运只定「近月触发」，不改大运给出的人生主题。':`${x.lord}值班——该星所在宫位的议题在这两三个月里被提到台前。`}</span></li>`).join('');
+     antarLines.push(`<li class="rpt-group"><b>细运 Pratyantar · ${curSub.lord}小运（${fmt(curSub.start)} 至 ${fmt(curSub.end)}）内的九段</b><ul class="rpt-list">${ppRows}</ul></li>`);
+    }
+   }
   }
  }catch{/* 小运计算异常时静默跳过，不影响主报告 */}
  const antarSec=antarLines.length?`<ul class="rpt-list rpt-decades">${antarLines.join('')}</ul>`:'小运数据待排盘后生成。';

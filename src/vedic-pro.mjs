@@ -32,7 +32,6 @@ export function vedicPro({birth,at}){
  const strong=shadbala(result);
  result.shadbala=strong;
  result.bhavaBala=bhavaBala(result,strong);
- result.ashtakavarga=ashtakavarga(result);
  result.yogini=yoginiDasha(result,result.at);
  // 出生时刻的 Panchanga 五要素：Tithi/Vara/Nakshatra/Yoga/Karana
  const [ly,lm,ld]=String(full.meta.input?.dateStr||'').split('-').map(Number);
@@ -44,6 +43,9 @@ export function vedicPro({birth,at}){
  const atLocal=new Date(+new Date(result.at)+tz*3600000);
  result.atChart=chart({Y:atLocal.getUTCFullYear(),M:atLocal.getUTCMonth()+1,D:atLocal.getUTCDate(),
   h:atLocal.getUTCHours(),mi:atLocal.getUTCMinutes(),city:birth.city,calendar:'solar'},{baseOnly:true}).vedic;
+ // v1.5.0：ashtakavarga 移到 atChart 之后——kaksha 的行运八分要用行运盘，
+ // 原先在 atChart 赋值前调用，行运那段永远是空的。
+ result.ashtakavarga=ashtakavarga(result);
  result.varshaphala=varshaphala({
   natal:result,birth,year,tz,
   buildChart:utc=>{

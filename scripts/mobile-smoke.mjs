@@ -208,6 +208,23 @@ try{
   await page.locator('#moduleSheet [data-module=share]').click();
   await page.locator('[data-vedic-action=ashtakavarga]').click();
   assert((await page.locator('[data-vedic-ashtakavarga]').textContent()).includes('337'),'ashtakavarga panel must render with SAV check');
+  // v1.5.0：SAV 归并到「主要支撑」+ Kaksha 八分。矩阵 12×7 在折叠里，Kaksha 两张表默认展开。
+  assert((await page.locator('[data-vedic-ashtakavarga] table').first().textContent()).includes('主要支撑'),'SAV 表须给出 bindu 来源');
+  assert.equal(await page.locator('[data-vedic-ashtakavarga] .kx-bav tr').count(),8,'BAV 明细应 7 曜 + 表头');
+  assert.equal(await page.locator('[data-vedic-kaksha]').count(),1,'须有 Kaksha 卡');
+  assert.equal(await page.locator('[data-vedic-kaksha] .kx-bite').count(),14,'Kaksha 应给本命 7 + 行运 7 条判定');
+  for(const t of await page.locator('[data-vedic-kaksha] .kx-bite').evaluateAll(ns=>ns.map(n=>n.dataset.b)))
+   assert(t==='yes'||t==='no','Kaksha 判定值只能是有分/无分：'+t);
+  assert(/第\d+段\s*·\s*(土星|木星|火星|太阳|金星|水星|月亮|上升)/.test(await page.locator('[data-vedic-kaksha]').textContent()),'须标出段位与段主');
+  if(process.env.FIRSTLIGHT_SNAP){
+   // 元素截图在长弹层里会被裁到可视区，改用「滚到中间 + 视口截图」，看到的就是用户看到的
+   await page.locator('[data-vedic-ashtakavarga]').evaluate(n=>n.scrollIntoView({block:'start'}));
+   await page.waitForTimeout(300);
+   await page.screenshot({path:'build/astha-150.png'});
+   await page.locator('[data-vedic-kaksha]').evaluate(n=>n.scrollIntoView({block:'start'}));
+   await page.waitForTimeout(300);
+   await page.screenshot({path:'build/kaksha-150.png'});
+  }
   await page.locator('#moduleButton').click();
   await page.locator('#moduleSheet [data-module=share]').click();
   await page.locator('[data-vedic-action=shadbala]').click();

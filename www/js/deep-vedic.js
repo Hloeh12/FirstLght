@@ -277,7 +277,9 @@ gloss['行星战胜者']='行星战里经度更高的一方：其力量被强化
 const astha=v?.ashtakavarga||null;
 const HOUSE_THEME_ZH=['自我与身体','财帛与家人','勇气与同辈','家宅与内心','子女与智慧','竞争与服务','婚姻与合作','转化与他财','运势与师长','事业与名望','收益与人脉','消耗与远行'];
 gloss['Ashtakavarga']='八分点：七曜按古典吉宫表给十二星座记分，叠加成 Sarvashtakavarga(SAV)，衡量每个宫位的「结构支撑度」——分数高表示承载该主题的资源厚，非吉凶断言';
-const savTable=astha?.valid?`<div class="rpt-table-wrap"><table class="rpt-table rpt-astha"><thead><tr><th>宫位</th><th>星座</th><th>SAV</th><th>结构支撑</th></tr></thead><tbody>${astha.byHouse.map(r=>`<tr><td>第${r.house}宫 · ${HOUSE_THEME_ZH[r.house-1]}</td><td>${r.sign}</td><td><b>${r.points}</b></td><td>${r.points>=32?'强':r.points>=30?'较强':r.points>=28?'略高':r.points>=25?'中等':r.points>=22?'偏弱':'弱'}</td></tr>`).join('')}</tbody></table></div>`:'';
+// v1.5.0：SAV 归并到「谁给的」。只给分数等于说「这宫厚」，说不出「厚在哪儿」——
+// 事业宫 32 分由木星独占，与七曜平摊，应对方式完全不同，所以补「主要支撑」一列。
+const savTable=astha?.valid?`<div class="rpt-table-wrap"><table class="rpt-table rpt-astha"><thead><tr><th>宫位</th><th>星座</th><th>SAV</th><th>主要支撑（前二曜）</th><th>结构支撑</th></tr></thead><tbody>${astha.byHouse.map(r=>`<tr><td>第${r.house}宫 · ${HOUSE_THEME_ZH[r.house-1]}</td><td>${r.sign}</td><td><b>${r.points}</b></td><td>${(r.contributors||[]).slice(0,2).map(c=>c.name+' '+c.points).join(' · ')||'—'}</td><td>${r.points>=32?'强':r.points>=30?'较强':r.points>=28?'略高':r.points>=25?'中等':r.points>=22?'偏弱':'弱'}${r.diag?.kind==='narrow'?'（单曜）':r.diag?.kind==='broad'?'（分摊）':''}</td></tr>`).join('')}</tbody></table></div>`:'';
 // 逐行星 BAV（Bhinnashtakavarga）：SAV 只是叠加结果，行运判断真正用的是「这颗星自己在哪些星座得分高」。
 const bavPeak=astha?.valid?astha.rows.map(r=>{
  const top=r.bav.map((v,i)=>({v,i})).sort((a,b)=>b.v-a.v).slice(0,2)
@@ -285,12 +287,19 @@ const bavPeak=astha?.valid?astha.rows.map(r=>{
  return {name:r.name,total:r.total,top:top.join('、')};
 }):[];
 const bavTable=astha?.valid?`<div class="rpt-table-wrap"><table class="rpt-table rpt-bav"><caption>逐行星 BAV：本盘七曜在十二星座的 bindu 数（≥5 高亮，≤2 低分），行运过境按各星自身一行读取</caption><thead><tr><th>行星</th>${astha.byHouse.map(r=>`<th>${r.sign}</th>`).join('')}<th>合计</th></tr></thead><tbody>${astha.rows.map(r=>`<tr><td>${r.name}</td>${r.bav.map(v=>`<td class="${v>=5?'rpt-bindu-hi':v<=2?'rpt-bindu-lo':''}">${v}</td>`).join('')}<td><b>${r.total}</b>/${r.expected}</td></tr>`).join('')}</tbody></table></div>`:'';
-const asthaHtml=savTable+bavTable;
+// v1.5.0 Kaksha：星座 30° 等分八段（3°45′），依 土→木→火→日→金→水→月→上升 定段主。
+// 这是 Ashtakavarga 的正统主用途——判行运。只说「行运土星在金牛座」精度是一整个星座
+// （约 2.5 年），落到 kaksha 才有「何时」可言；判据是段主有没有给这颗星在该星座记过分。
+const kxs=astha?.kaksha;
+const kxBite=x=>x.hasBindu?'<b>有分</b>':'无分';
+const kakshaTable=kxs?.natal?.length?`<div class="rpt-table-wrap"><table class="rpt-table rpt-kaksha"><caption>Kaksha 八分：本命七曜各在自己星座的第几段，以及该段之主有没有给它这一分（时点 ${kxs.transit?.length?'行运见下行':'—'}）</caption><thead><tr><th>曜</th><th>星座</th><th>段 · 段主</th><th>段范围</th><th>判定</th><th>该星座 BAV</th></tr></thead><tbody>${kxs.natal.map(x=>`<tr><td>${x.name}</td><td>${x.sign}</td><td>第 ${x.index+1} 段 · ${x.lordName}</td><td>${x.from}°–${x.to}°</td><td>${kxBite(x)}</td><td>${x.bavAtSign}</td></tr>`).join('')}</tbody></table></div>${kxs.transit?.length?`<div class="rpt-table-wrap"><table class="rpt-table rpt-kaksha"><caption>当前时点行运 Kaksha：${kxs.transit.length} 曜中 ${kxs.withBindu} 曜落「有分」段。无分段的读法是「这段别硬推」，不是「这段会出事」</caption><thead><tr><th>行运曜</th><th>落点</th><th>段 · 段主</th><th>段范围</th><th>判定</th><th>出段</th></tr></thead><tbody>${kxs.transit.map(x=>`<tr><td>${x.name}</td><td>${x.sign} · 本命第 ${x.natalHouse} 宫</td><td>第 ${x.index+1} 段 · ${x.lordName}</td><td>${x.from}°–${x.to}°</td><td>${kxBite(x)}</td><td>${x.daysLeft==null?'—':`约 ${x.daysLeft} 天${x.speed<0?'（逆行）':''}`}${x.remain!=null?' · 余 '+x.remain+'°':''}</td></tr>`).join('')}</tbody></table></div>`:''}`:'';
+const asthaHtml=savTable+bavTable+kakshaTable;
 const asthaLines=astha?.valid?[
  `Ashtakavarga 是印占自己的「结构评分」：七曜各自按 BPHS 吉宫表给十二星座记 1 分，叠加成 Sarvashtakavarga（SAV），本盘总分 ${astha.total}（校验位 337，已通过）。每宫基准约 28 分，高者结构厚、低者需后天补。第一张表看结构，第二张表看逐星自身的得分分布。`,
  `最厚是第 ${astha.strongest.house} 宫（${astha.strongest.sign} ${astha.strongest.points} 分，主${HOUSE_THEME_ZH[astha.strongest.house-1]}）——这块领域天生的支撑资源较足，起步相对省力。最薄是第 ${astha.weakest.house} 宫（${astha.weakest.sign} ${astha.weakest.points} 分，主${HOUSE_THEME_ZH[astha.weakest.house-1]}）——不是凶，而是结构偏薄，宜以习惯、团队与长期经营补足。`,
  `逐星 BAV 与行运落点：${bavPeak.map(x=>`${x.name} 的高分星座为 ${x.top}`).join('；')}。按 BPHS 过境用法，行运行星进入自己 BAV 高的星座时，其主管事项推进较顺；若该星座同时 SAV≥30，则是「自身助力 × 舞台支撑」叠加，优先把重要动作放在这类时段；落在自己 BAV≤2 的星座时宜守成、复核细节。`,
- `两张表合看：SAV 回答「哪个宫的资源厚」，BAV 回答「哪颗星走到哪里能借力」。前者是长期底盘，后者是时机选择——只讲 SAV 不讲 BAV，就把印占最实用的一套过境工具丢掉了。`,
+ `三张表合看：SAV 回答「哪个宫的资源厚」，BAV 回答「哪颗星走到哪里能借力」，Kaksha 回答「这个月在星座的哪一段」。前两者是长期底盘与时机选择，Kaksha 才是古典 Ashtakavarga 的主用途——把行运判断从「进了哪个星座」缩到 3°45′。只讲 SAV 不讲 BAV 与 Kaksha，等于把印占最实用的一套过境工具丢掉了一半。`,
+ `段主判据：当前行运 ${kxs?.transit?.length||0} 曜中有 ${kxs?.withBindu??0} 曜落在「有分」段。所谓有分，是该段之主在这颗星自己的 BAV 里为它所在的星座记过 1 分；无分即该段没有这份支撑，宜守成、复核细节、把动作推后到下一段，而不是判定此段出事。`, 
  `读法：SAV/BAV 均为「结构支撑度与相对助力」而非事件预测。它与 Shadbala（行星自身力气）互补——一个看「舞台厚不厚」，一个看「演员强不强」，合看才是完整判断。`,
  `口径：${astha.method}。本表只给 D1 的 BAV/SAV，未做 Prastara/Trikona/Ekadhipati 还原，故过境读法只作相对参考，不与还原后数值混用。`
 ]:['Ashtakavarga 数据待排盘后生成，或本盘校验未通过（总分不等于 337）——校验不过不显示分数，避免错误查表误导。'];

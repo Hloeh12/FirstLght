@@ -19,6 +19,48 @@ export function northIndianChart(data){
 const SIGN_LORD=['火星','金星','水星','月亮','太阳','水星','金星','火星','木星','土星','土星','木星'];
 const SIGN_LIST=['白羊座','金牛座','双子座','巨蟹座','狮子座','处女座','天秤座','天蝎座','射手座','摩羯座','水瓶座','双鱼座'];
 const HOUSE_THEME={1:'自我与身体',2:'资源与表达',3:'行动与技能',4:'家宅与根基',5:'创造与子女',6:'竞争与服务',7:'关系与合作',8:'变动与共有资源',9:'信念与远行',10:'事业与公开身份',11:'收益与社群',12:'隐私与消耗'};
+
+/* v1.5.0 Ashtakavarga 面板重构：SAV 归并到「谁给的」＋ Kaksha 八分。
+ * 旧版只给 宫位/星座/SAV 三列，等于把 BAV 算完就丢——SAV 只说「这宫厚」，
+ * 说不了「厚在哪儿」，而后者才是能用的部分（事业宫 32 分靠木星独占 vs 七曜平摊，
+ * 应对方式完全不同）。Kaksha 则是 Ashtakavarga 的正统主用途：把行运精度
+ * 从「进了哪个星座」提到「星座里的哪 3°45′」。 */
+// ui.table() 会把每个单元格 esc() 掉，判定徽标（<span class="kx-bite">）会被转成字面文本，
+// 所以这里要一张不转义的表——单元格内容由调用方自己负责安全（都是本机算出的定值）。
+const rawTable=(headers,rows)=>'<div class="scroll"><table class="grid-table kx-table"><thead><tr>'
+ +headers.map(h=>'<th scope="col">'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'
+ +rows.map(r=>'<tr>'+r.map(c=>'<td>'+c+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+const SAV_GRADE=p=>p>=32?'强':p>=30?'较强':p>=28?'略高':p>=25?'中等':p>=22?'偏弱':'弱';
+function kakshaCard(k){
+ if(!k?.natal?.length)return '';
+ const bite=x=>`<span class="kx-bite" data-b="${x.hasBindu?'yes':'no'}">${x.hasBindu?'有分':'无分'}</span>`;
+ const seg=x=>`第${x.index+1}段·${esc(x.lordName)}<small class="kx-rng">${x.from}–${x.to}°</small>`;
+ const natal=k.natal.map(x=>[esc(x.name),esc(short(x.sign)),seg(x),bite(x),String(x.bavAtSign)]);
+ const transit=k.transit.map(x=>[esc(x.name),esc(short(x.sign))+'·'+x.natalHouse+'宫',seg(x),bite(x),
+  (x.daysLeft==null?'—':x.daysLeft+'天'+(x.speed<0?'℞':''))+'·余'+x.remain+'°']);
+ return `<article class="card liquid-glass" data-vedic-kaksha><h2>Kaksha 八分 · 行运精度 3°45′</h2>
+ <p class="thin">星座 30° 等分八段，每段 3°45′，依 土→木→火→日→金→水→月→上升 定段主。判据是「段主有没有在这颗星自己的 BAV 里为该星座记过分」——有分则该段可用，无分宜守成复核。它把行运从「进了哪个星座」细化到「星座里的哪一段」，但<b>不改变结论强度</b>：无分不等于凶，有分也不等于成事。</p>
+ ${rawTable(['本命曜','星座','段·段主','判定','BAV'],natal)}
+ <p class="thin">行运 ${k.transit.length} 曜中 ${k.withBindu} 曜落在「有分」段。无分段的读法是「这段别硬推」，不是「这段会出事」。</p>
+ ${rawTable(['行运曜','落点','段·段主','判定','出段'],transit)}
+ <small>${esc(k.method)}</small></article>`;
+}
+function ashtakaCard(a){
+ if(!a?.valid)return '';
+ const themes=['自我与身体','财帛与家人','勇气与同辈','家宅与内心','子女与智慧','竞争与服务','婚姻与合作','转化与他财','运势与师长','事业与名望','收益与人脉','消耗与远行'];
+ const houseRows=a.byHouse.map(r=>[r.house+' · '+themes[r.house-1],short(r.sign),String(r.points),
+  r.contributors.slice(0,2).map(c=>c.name+' '+c.points).join(' · ')||'—',SAV_GRADE(r.points)]);
+ // 只在真正有话说时输出（高分靠单曜、低分但分摊均匀这类），中间段不写「正常」凑数。
+ const notes=a.byHouse.filter(r=>r.diag.text).map(r=>`<li><b>第${r.house}宫 · ${esc(themes[r.house-1])}</b>：${esc(r.diag.text)}</li>`).join('');
+ const matrix=`<div class="scroll"><table class="grid-table kx-bav"><thead><tr><th scope="col">曜</th>${a.byHouse.map(r=>`<th scope="col">${esc(short(r.sign))}</th>`).join('')}<th scope="col">合计</th></tr></thead><tbody>${a.rows.map(r=>`<tr><th scope="row">${esc(r.name)}</th>${r.bav.map(v=>`<td class="${v>=5?'kx-hi':v<=2?'kx-lo':''}">${v}</td>`).join('')}<td><b>${r.total}</b>/${r.expected}</td></tr>`).join('')}</tbody></table></div>`;
+ return `<article class="card liquid-glass" data-vedic-ashtakavarga><h2>Ashtakavarga 八分点 · SAV ${a.total}</h2>
+ <p class="thin">七曜按 BPHS 吉宫表给十二星座记分（校验位 337，本盘已通过）。SAV 是结构支撑度，均值约 28，非吉凶断言。「主要支撑」是该宫 bindu 的两大来源——同一个分数由谁给，读法不同。</p>
+ ${table(['宫位','星座','SAV','主要支撑','结构'],houseRows)}
+ <p>最厚 <b>第${a.strongest.house}宫（${esc(a.strongest.sign)} ${a.strongest.points}）</b> · 最薄 <b>第${a.weakest.house}宫（${esc(a.weakest.sign)} ${a.weakest.points}）</b>——厚宫所主之事结构支撑足，薄宫宜后天补。</p>
+ ${notes?`<ul class="kx-notes">${notes}</ul>`:''}
+ <details class="kx-bav-wrap"><summary>逐曜 BAV 明细（12 星座 × 7 曜，行尾合计对应 BPHS 校验位）</summary>${matrix}</details>
+ <small>${esc(a.method)}</small></article>`;
+}
 // v0.92.0 Gochara 行运联动：用所选时刻的行运盘（atChart）九曜落宫，对照本命 D1 看「行运X触发本命第N宫」。
 // 守口径：只描述结构位置（行运星此刻落本命哪一宫、该宫主题），与大运主星本命宫联动一句，不给吉凶断言与分数。
 function gocharaCard(base,selected,lord,aspects){
@@ -120,12 +162,8 @@ export function vedicView(ctx){
  ${base.bhavaBala?`<article class="card" data-vedic-bhava><h2>十二宫力量 · Bhava Bala</h2>
  ${table(['宫位','宫主','宫内','宫主力','评分','评级'],base.bhavaBala.rows.map(r=>[r.house+' · '+r.theme,r.lord,r.occupants.join('、')||'—',r.lordPower.toFixed(1),r.score.toFixed(1),r.grade]))}
  <p>最强三宫 ${base.bhavaBala.strongest.join('、')} · 最弱三宫 ${base.bhavaBala.weakest.join('、')}——用强宫的资源去补弱宫的缺口。</p><small>${esc(base.bhavaBala.method)}</small></article>`:''}
- ${base.ashtakavarga?.valid?(()=>{const a=base.ashtakavarga;const themes=['自我与身体','财帛与家人','勇气与同辈','家宅与内心','子女与智慧','竞争与服务','婚姻与合作','转化与他财','运势与师长','事业与名望','收益与人脉','消耗与远行'];
-  return `<article class="card liquid-glass" data-vedic-ashtakavarga><h2>Ashtakavarga 八分点 · SAV ${a.total}</h2>
-  <p class="thin">七曜按 BPHS 吉宫表给十二星座记分（校验位 337，本盘 ${a.total} 校验通过）。SAV 是结构支撑度，均值约 28，非吉凶断言。</p>
-  ${table(['宫位','星座','SAV','结构支撑'],a.byHouse.map(r=>[r.house+' · '+themes[r.house-1],r.sign,String(r.points),r.points>=32?'强':r.points>=30?'较强':r.points>=28?'略高':r.points>=25?'中等':r.points>=22?'偏弱':'弱']))}
-  <p>最厚 <b>第${a.strongest.house}宫（${esc(a.strongest.sign)} ${a.strongest.points}）</b> · 最薄 <b>第${a.weakest.house}宫（${esc(a.weakest.sign)} ${a.weakest.points}）</b>——厚宫所主之事结构支撑足，薄宫宜后天补。</p>
-  <small>${esc(a.method)}</small></article>`;})():''}
+ ${ashtakaCard(base.ashtakavarga)}
+  ${kakshaCard(base.ashtakavarga?.kaksha)}
  ${base.yogini?.valid?(()=>{const yg=base.yogini;const cur=yg.current;
   const round=Math.floor(Math.max(0,cur?.i??0)/8),slice=yg.list.slice(round*8,round*8+8);
   return `<article class="card liquid-glass" data-vedic-yogini><h2>Yogini 八女神短周期运 · 36 年一轮</h2>

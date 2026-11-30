@@ -1033,3 +1033,19 @@ body.dark .kx-bav td.kx-lo{color:#8e87a0}
 .kx-table td,.kx-table th{white-space:nowrap}
 .kx-rng{display:block;font-size:10.5px;color:var(--ink-2,#5b5570);font-weight:400;margin-top:1px}
 body.dark .kx-rng{color:#b6adc9}
+
+/* v1.11.0 术语卡暗色可读性：design.css 的 dialog#termSheet 是 ID 级 !important，
+   会压过 body.dark .sheet 的浅色背景覆盖，造成暗色主题下「浅底浅字」。
+   这里用同等 ID 级、且后加载的规则把弹层与卡内元素一次性收口。 */
+body.dark dialog#termSheet{
+  background:linear-gradient(180deg,#26203a 0%,#1d1830 100%)!important;
+  border-color:rgba(255,255,255,.12)!important;
+}
+body.dark #termSheet .tc-block{background:rgba(185,163,242,.10);border-color:rgba(185,163,242,.20)}
+body.dark #termSheet .tc-own{background:rgba(169,140,240,.18);border-color:rgba(185,163,242,.34)}
+body.dark #termSheet .tc-own p{color:#ded4ee!important}
+body.dark #termSheet .tc-block h4{color:#cbb2f5!important}
+body.dark #termSheet .tc-quote{background:rgba(169,140,240,.13);border-left-color:rgba(185,163,242,.62);color:#ded4ee!important}
+body.dark #termSheet .tc-quote-label{color:#cbb2f5!important}
+body.dark #termSheet .tc-note{color:#b8aecb}
+body.dark #termSheet .tc-disclaimer{color:#938aa7!important}

@@ -1,5 +1,6 @@
 import {DICTIONARY} from './dictionary-data.js';
 import {MORE_DICTIONARY} from './dictionary-more.js';
+import {registerView,REGISTER_OPTIONS} from '../../src/term-register.mjs';
 
 const ALL={...DICTIONARY,...MORE_DICTIONARY};
 const ALIAS={桃花:'咸池桃花',咸池:'咸池桃花',咸池桃花:'咸池桃花',文昌贵人:'文昌',天乙:'天乙贵人',太极:'太极贵人',华盖星:'华盖',驿马星:'驿马',羊刃星:'羊刃',
@@ -23,37 +24,30 @@ const stageNotes={
 };
 const elementNotes={木:'生发、条达、仁与计划',火:'炎上、明亮、礼与表达',土:'承载、守中、信与稳定',金:'收敛、肃杀、义与决断',水:'流动、润下、智与变通'};
 
-function section(title,body){
- return body?`<section class="tc-block"><h4>${esc(title)}</h4><p>${esc(body)}</p></section>`:'';
-}
-function listBlock(title,body){
- return body?`<section class="tc-block"><h4>${esc(title)}</h4><p>${esc(body)}</p></section>`:'';
+/* 语域切换控件：只改呈现顺序与标题，点击处理由调用方安装。 */
+function registerBar(mode){
+ return `<div class="tc-registers" role="group" aria-label="断语语域切换">${REGISTER_OPTIONS.map(([id,label])=>
+  `<button type="button" class="tc-register" data-register="${id}" aria-pressed="${mode===id}">${esc(label)}</button>`).join('')}</div>`;
 }
 
-export function termCard(word,text='',source='',fallback=''){
+export function termCard(word,text='',source='',fallback='',register='modern'){
  const key=ALL[word]?word:ALIAS[word];
  const entry=key?ALL[key]:null;
- if(entry){
-  return `<article class="term-card">
-   <p class="tc-kicker">${esc(entry.category||'术语')}</p>
-   <h3 class="tc-title">${esc(entry.title||word)}</h3>
-   ${text?`<section class="tc-block tc-own"><h4>在你的命盘里</h4><p>${esc(text)}</p></section>`:''}
-   ${entry.nature?`<p class="tc-nature">${esc(entry.nature)}</p>`:''}
-   ${listBlock('为喜用时',entry.pros)}
-   ${listBlock('为忌偏时',entry.cons)}
-   ${listBlock('取用提示',entry.advice)}
-   ${entry.origin?`<blockquote class="tc-quote">${esc(entry.origin)}</blockquote>`:''}
-   <div class="tc-facts">${source?`<p><b>出处</b>${esc(source)}</p>`:''}</div>
-   <p class="tc-disclaimer">${DISCLAIMER}</p>
-  </article>`;
- }
- const body=text||fallback||'这是传统术数的辅助标记，需要结合所在宫位、干支以及同盘的其他条件一起理解，不能单独断吉凶。';
- return `<article class="term-card">
-  <p class="tc-kicker">术语</p>
-  <h3 class="tc-title">${esc(word)}</h3>
-  <section class="tc-block tc-own"><h4>在你的命盘里</h4><p>${esc(body)}</p></section>
-  ${source?`<blockquote class="tc-quote">${esc(source)}</blockquote>`:''}
-  <p class="tc-disclaimer">${DISCLAIMER}</p>
+ const v=registerView(entry,{word,text,source,fallback,register});
+ const own=v.own?`<section class="tc-block tc-own"><h4>在你的命盘里</h4><p>${esc(v.own)}</p></section>`:'';
+ const blocks=v.blocks.map(([label,body])=>`<section class="tc-block${label.startsWith('性质')?' tc-nature':''}"><h4>${esc(label)}</h4><p>${esc(body)}</p></section>`).join('');
+ const original=v.original?`<blockquote class="tc-quote${v.originalFirst?' tc-original':''}"><span class="tc-quote-label">典籍原文</span>${esc(v.original)}</blockquote>`:'';
+ const note=v.note?`<p class="tc-note">${esc(v.note)}</p>`:'';
+ const parts=v.originalFirst
+  ? [own,original,note,blocks]
+  : [own,blocks,original,note];
+ return `<article class="term-card" data-register-mode="${v.mode}">
+  ${registerBar(v.mode)}
+  <p class="tc-kicker">${esc(v.kicker)}</p>
+  <h3 class="tc-title">${esc(v.title)}</h3>
+  ${parts.filter(Boolean).join('')}
+  <div class="tc-facts">${source?`<p><b>出处</b>${esc(source)}</p>`:''}</div>
+  <p class="tc-disclaimer">${esc(DISCLAIMER)}</p>
  </article>`;
 }
 
@@ -61,12 +55,12 @@ export function stageCard(name,context=''){
  return `<article class="term-card"><p class="tc-kicker">十二长生</p><h3 class="tc-title">${esc(name)}</h3>
  <p class="tc-nature">${esc(stageNotes[name]||'该阶段描述的是气势强弱，不表示寿命或吉凶。')}</p>
  ${context?`<section class="tc-block"><h4>本盘</h4><p>${esc(context)}</p></section>`:''}
- <p class="tc-disclaimer">${DISCLAIMER}</p></article>`;
+ <p class="tc-disclaimer">${esc(DISCLAIMER)}</p></article>`;
 }
 
 export function elementCard(name,context=''){
  return `<article class="term-card"><p class="tc-kicker">五行</p><h3 class="tc-title">${esc(name)}</h3>
  <p class="tc-nature">${esc(elementNotes[name]||'五行是传统对事物属性的分类方式。')}</p>
  ${context?`<section class="tc-block"><h4>本盘</h4><p>${esc(context)}</p></section>`:''}
- <p class="tc-disclaimer">${DISCLAIMER}</p></article>`;
+ <p class="tc-disclaimer">${esc(DISCLAIMER)}</p></article>`;
 }

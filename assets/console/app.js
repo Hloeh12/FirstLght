@@ -23,6 +23,7 @@ import {rectify,EVENT_KINDS} from '../../src/rectify.mjs';
 import {firstRunHome,DEMO_CASES,refreshToday} from './first-run.js';
 import {installAppearance,setAppearance,appearanceMode,resolvedAppearance} from './appearance.js';
 import {maybeShowOnboarding,isOnboarded} from './onboarding.js';
+import {normalizeRegister} from '../../src/term-register.mjs';
 import {searchWorldCities} from '../../src/cities-world.mjs';
 import {validZone,offsetMinutes} from '../../src/tz.mjs';
 import {$,esc,btn,stored,save,request,labels,splitDate,isoLocal,table} from './ui.js';
@@ -53,6 +54,7 @@ const state={
  recent:stored('xy_recent_cases',[]),settings:stored(SETTINGS,{}),reading:null,tab:'chart',system:'ziwei',
  query:'',filter:'全部',chartState:{},pending:false,error:''
 };
+const termRegister=()=>normalizeRegister(state.settings.register);
 const profileMachine=new ProfileMachine(birth=>request('/api/console/reading',{birth}));
 /* 五行配色固定为传统五行色（木绿 / 火红 / 土黄 / 金白 / 水蓝黑）。
    v0.51.0 移除「五行配色」切换项：旧开关只改 7 个 CSS 变量，绝大多数干支色已被
@@ -562,6 +564,7 @@ function settingsForm(){
  <label>1988 夏令时口径<select name="dst1988Rule"><option value="iana">公告 / IANA：4月17日</option><option value="compat-apr10" ${s.dst1988Rule==='compat-apr10'?'selected':''}>4月10日兼容（非公告）</option></select></label>
  <label>西洋分宫制<select name="house">${houseOptions(astroHouse())}</select></label>
  <label>外观<select name="appearance">${[['auto','跟随系统'],['light','浅色'],['dark','深色']].map(([id,label])=>`<option value="${id}" ${(state.settings.appearance||'auto')===id?'selected':''}>${label}</option>`).join('')}</select></label>
+ <label>断语语域<select name="register">${[['modern','现代白话'],['classic','古籍原文']].map(([id,label])=>`<option value="${id}" ${termRegister()===id?'selected':''}>${label}</option>`).join('')}</select></label>
  <label>默认地点<input name="place" value="${esc(s.place)}"></label><label>UTC 偏移<input name="tz" type="number" step="any" value="${esc(s.tz??8)}"></label>
  <label>纬度<input name="lat" type="number" step="any" value="${esc(s.lat)}"></label><label>经度<input name="lon" type="number" step="any" value="${esc(s.lon)}"></label>
  <button class="wide primary">保存设置</button></form>`;
@@ -571,7 +574,7 @@ function savePreferences(e){
  e.preventDefault();
  const f=new FormData(e.currentTarget),[lat,lon,tz]=['lat','lon','tz'].map(k=>f.get(k)===''?undefined:Number(f.get(k)));
  if([lat,lon,tz].some(v=>v!==undefined&&!Number.isFinite(v))||Math.abs(lat)>90||Math.abs(lon)>180||tz< -12||tz>14){tell('默认坐标或时区无效');return;}
- state.settings={ziweiLeap:f.get('ziweiLeap'),dst1988Rule:f.get('dst1988Rule'),ziweiSchool:f.get('ziweiSchool'),lateZishi:f.get('late'),useSolarTime:f.has('solar'),place:f.get('place'),lat,lon,tz:tz??8,appearance:f.get('appearance')||'auto'};
+ state.settings={ziweiLeap:f.get('ziweiLeap'),dst1988Rule:f.get('dst1988Rule'),ziweiSchool:f.get('ziweiSchool'),lateZishi:f.get('late'),useSolarTime:f.has('solar'),place:f.get('place'),lat,lon,tz:tz??8,appearance:f.get('appearance')||'auto',register:normalizeRegister(f.get('register'))};
  // v0.71.0 外观三态即时生效：跟随系统/浅色/深色，class 打在 body 上无需刷新。
  setAppearance(state.settings.appearance);
  save(SETTINGS,state.settings);
@@ -1792,6 +1795,7 @@ function configPanel(){
    configRow('share','分享当前长图',state.tab==='chart'?'导出图片':'仅排盘页')
   ]),
   cfgSection('系统',[
+   configRow('register','断语语域',termRegister()==='classic'?'古籍原文':'现代白话'),
    configRow('feedback','交互音效与震动',feedbackEnabled()?'开':'关'),
    configRow('diagnostics','运行诊断与日志',''),
    configRow('about','关于与版本',''),
@@ -1809,6 +1813,11 @@ function configPanel(){
    if(id==='solar'){const next=!state.settings.useSolarTime;state.settings={...state.settings,useSolarTime:next};save(SETTINGS,state.settings);if(state.profile)activate({...state.profile,fields:{...state.profile.fields,useSolarTime:next}},false);configPanel();return;}
    if(id==='house'){const ids=Object.keys(houseLabels),next=ids[(ids.indexOf(astroHouse())+1)%ids.length];setAstroHouse(ctx,next);close(d);configPanel();return;}
    if(id==='late'){const next=(state.settings.lateZishi||'next-day')==='next-day'?'current-day':'next-day';state.settings={...state.settings,lateZishi:next};save(SETTINGS,state.settings);if(state.profile)activate({...state.profile,fields:{...state.profile.fields,lateZishi:next}},false);configPanel();return;}
+   if(id==='register'){
+    const next=termRegister()==='classic'?'modern':'classic';
+    state.settings={...state.settings,register:next};save(SETTINGS,state.settings);
+    configPanel();tell('术语卡语域已切换为「'+(next==='classic'?'古籍原文':'现代白话')+'」。');return;
+   }
    if(id==='feedback'){setFeedback(!feedbackEnabled());configPanel();return;}
    if(id==='report'){close(d);openFullReport();return;}
    if(id==='tools'){
@@ -2037,7 +2046,20 @@ const definitions={
 const ctx={state,root,render,request,tell,sheet,close,birthSheet,normalized,switchTab,onSelectTimeNode,download,
  openFullReport,openMomentReport,addPlan:addAlmanacPlan,clockForBranch,almanacPlans,
  get birth(){return state.profile?normalized(state.profile):null;},
- explain(word,text,source){sheet('termSheet',word,termCard(word,text,source,definitions[DICTIONARY[word]?word:word]||definitions[word]));}
+ explain(word,text,source){
+  const fallback=definitions[DICTIONARY[word]?word:word]||definitions[word];
+  const draw=()=>{
+   const d=sheet('termSheet',word,termCard(word,text,source,fallback,termRegister()));
+   for(const b of d.querySelectorAll('[data-register]'))b.onclick=()=>{
+    const next=normalizeRegister(b.dataset.register);
+    if(next===termRegister())return;
+    state.settings={...state.settings,register:next};
+    save(SETTINGS,state.settings);
+    draw();
+   };
+  };
+  draw();
+ }
 };
 function render(){
  maybeShowOnboarding(ctx);

@@ -147,6 +147,16 @@ export function mergeBackup(data,state,space){
     if(short(r.gz,4))restored.gz=r.gz;
     if(number(r.score))restored.score=r.score;
    }
+   // v1.9.0 关口提醒：备份导入后不能退化成一条裸提醒，年份/类型/层级/时间依据一并保留。
+   if(r.kind==='gate'){
+    restored.kind='gate';
+    if(number(r.year)&&Number.isInteger(r.year))restored.year=r.year;
+    if(short(r.gateKind,24))restored.gateKind=r.gateKind;
+    if(['high','mid','low'].includes(r.level))restored.level=r.level;
+    if(short(r.basis,40))restored.basis=r.basis;
+    if(short(r.evidence,160))restored.evidence=r.evidence;
+    if(short(r.advice,160))restored.advice=r.advice;
+   }
    (reminders[id]??=[]).push(restored);reminderIds.add(r.id);newReminders.push(restored);
   }
  }

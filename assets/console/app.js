@@ -5,6 +5,7 @@ import {periodSections} from './ui.js';
 import {installCivilPickers} from './civil-picker.js';
 import {ProfileMachine} from './profile-machine.js';
 import {DIRECTIONS} from '../../src/housing.mjs';
+import {gateReminderPlan,validGateReminder} from '../../src/gate-reminders.mjs';
 import {localNowParams,formatLocalDisplayTime,localDisplayTime} from './now.js';
 import {migrateStorage} from './schema.js';
 import {vedicView,vedicTools} from './vedic.js';
@@ -327,6 +328,20 @@ function caseDetail(c){
  const linked=data.links.filter(l=>l.ids.includes(c.id)).map(l=>({...l,other:state.cases.find(p=>p.id===l.ids.find(id=>id!==c.id))})).filter(x=>x.other);
  const candidates=state.cases.filter(x=>x.id!==c.id);
  const reminders=data.reminders[c.id]||[];
+ // 关口提醒只对「当前已排盘的命主」开放：盘面数据来自 state.reading，
+ // 给别的案例套用时打开会是另一个人的关口，宁可隐藏也不能给错。
+ const gatePlan=state.profile?.id===c.id&&state.reading?.bazi?.gate
+  ? gateReminderPlan({gate:state.reading.bazi.gate,cycles:state.reading.bazi.cycles||[],caseId:c.id,fromYear:new Date().getFullYear(),years:10}).filter(validGateReminder)
+  : [];
+ const gateKnown=new Set(reminders.map(r=>r.id));
+ const gatePanel=gatePlan.length?`<details class="gate-remind"><summary>关口自动提醒 · 未来十年 ${gatePlan.length} 处</summary>
+ <form id="gateReminders" class="gate-list">${gatePlan.map(r=>`<label class="gate-row${gateKnown.has(r.id)?' is-set':''}">
+  <input type="checkbox" name="gate" value="${esc(r.id)}" ${gateKnown.has(r.id)?'disabled':r.level!=='low'?'checked':''}>
+  <span class="gate-when">${esc(r.when.replace('T',' '))}</span>
+  <span class="gate-kind">${esc(r.kind)}</span>
+  <span class="gate-lv" data-lv="${r.level}">${esc(r.levelLabel)}</span>
+  <small>${esc(r.basis)}</small></label>`).join('')}<button class="wide">写入选中提醒</button></form>
+ <small>流年关口设在立春当日 09:00，交运之年用大运起运时刻；强/中默认勾选，轻需手动选，已设置的不再重复写入。关口只表示结构被撼动的年份，不是吉凶判决。</small></details>`:'';
  const d=sheet('toolSheet',c.name+' · 案例空间',`
  ${state.profile?.id===c.id?'<details><summary>查看关系星系</summary><div data-galaxy></div></details>':''}
  <div class="stack">${linked.map((l,i)=>`<div class="spread"><span>${esc(l.other.name)} · ${esc(l.type)}</span>${btn('解除',`data-unlink="${i}"`)}</div>`).join('')}</div>
@@ -336,7 +351,8 @@ function caseDetail(c){
  <button class="wide">保存双向关系</button></form>`:''}
  <form id="caseNote"><label>个人札记<textarea name="note" maxlength="8000" rows="4">${esc(data.notes[c.id])}</textarea></label><button>保存札记</button></form>
  <form id="caseReminder" class="form-grid"><label>提醒时间<input name="when" type="datetime-local" required></label><label>提醒内容<input name="message" maxlength="80" required></label><button class="wide">添加提醒</button></form>
- <div class="stack">${reminders.map(r=>`<div class="spread"><span>${r.kind==='almanac'?'<b class="plan-badge">择日</b>':''}${esc(r.when.replace('T',' '))} · ${esc(r.message)}</span>${btn('取消',`data-cancel-reminder="${esc(r.id)}"`)}</div>`).join('')}</div>`);
+ ${gatePanel}
+ <div class="stack">${reminders.map(r=>`<div class="spread"><span>${r.kind==='almanac'?'<b class="plan-badge">择日</b>':r.kind==='gate'?'<b class="plan-badge gate-badge">关口</b>':''}${esc(r.when.replace('T',' '))} · ${esc(r.message)}</span>${btn('取消',`data-cancel-reminder="${esc(r.id)}"`)}</div>`).join('')}</div>`);
  const store=()=>save(relationStorageKey,data);
  const disclosure=$('details',d);
  if(disclosure)disclosure.ontoggle=()=>{if(disclosure.open&&!$('[data-galaxy]',d).hasChildNodes())fillGalaxy(d,c);};
@@ -374,6 +390,23 @@ function caseDetail(c){
   const native=window.webkit?.messageHandlers?.caseReminder;
   if(native)native.postMessage({id,seconds:(at-Date.now())/1000,message});
   else tell('已保存，网页打开时会提示到期提醒');
+  caseDetail(c);
+ };
+ const gateForm=$('#gateReminders',d);
+ if(gateForm)gateForm.onsubmit=e=>{
+  e.preventDefault();
+  const picked=new Set(new FormData(gateForm).getAll('gate'));
+  if(!picked.size){tell('请先勾选要写入的关口');return;}
+  const chosen=gatePlan.filter(r=>picked.has(r.id)&&!gateKnown.has(r.id));
+  if(!chosen.length){tell('选中的关口已设置过');return;}
+  const native=window.webkit?.messageHandlers?.caseReminder;
+  for(const r of chosen)(data.reminders[c.id]??=[]).push({
+   id:r.id,when:r.when,message:r.message,kind:'gate',year:r.year,
+   gateKind:r.kind,level:r.level,basis:r.basis,evidence:r.evidence,advice:r.advice
+  });
+  store();
+  if(native)for(const r of chosen)native.postMessage({id:r.id,seconds:(Date.parse(r.when)-Date.now())/1000,message:r.message});
+  tell(native?`已写入 ${chosen.length} 条关口提醒，并排好系统通知`:`已写入 ${chosen.length} 条关口提醒，网页打开时会提示到期`);
   caseDetail(c);
  };
  for(const b of d.querySelectorAll('[data-cancel-reminder]'))b.onclick=()=>{

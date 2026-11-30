@@ -2536,3 +2536,17 @@ body.dark .dock-now{color:#a79fb8}
 .dignity-strip .dignity-cell[data-g="利"]{border-left-color:#7c9bd0}
 .dignity-strip .dignity-cell[data-g="平"],.dignity-strip .dignity-cell[data-g="不"]{border-left-color:#9c94a8}
 .dignity-strip .dignity-cell[data-g="陷"]{border-left-color:#c43b72}
+/* v1.9.0 关口自动提醒：案例空间内的折叠清单。强/中/轻只是结构强度，不做吉凶着色。 */
+.gate-remind{margin:10px 0;border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:rgba(127,127,127,.05)}
+.gate-remind>summary{cursor:pointer;font-weight:600;color:var(--ink)}
+.gate-remind .gate-list{margin:8px 0 4px;display:grid;gap:6px}
+.gate-remind .gate-row{display:grid;grid-template-columns:20px 112px 1fr 22px;gap:4px 7px;align-items:center;padding:6px 7px;border:1px solid var(--line);border-radius:9px;font-size:.86rem;cursor:pointer}
+.gate-remind .gate-row.is-set{opacity:.6}
+.gate-remind .gate-when{font-variant-numeric:tabular-nums;color:var(--muted)}
+.gate-remind .gate-kind{color:var(--ink)}
+.gate-remind .gate-lv{font-size:.72rem;text-align:center;padding:2px 0;border-radius:6px;background:rgba(127,127,127,.14);color:var(--ink)}
+.gate-remind .gate-lv[data-lv="high"]{color:#c43b72;background:rgba(196,59,114,.12)}
+.gate-remind .gate-lv[data-lv="mid"]{color:#b4813f;background:rgba(180,129,63,.12)}
+.gate-remind .gate-row small{grid-column:2/5;font-size:.7rem;color:var(--muted)}
+.gate-remind>small{display:block;font-size:.72rem;color:var(--muted);line-height:1.5}
+.gate-badge{display:inline-block;margin-right:4px;padding:1px 5px;border-radius:5px;font-size:.7rem;background:rgba(127,127,127,.14);color:var(--ink)}

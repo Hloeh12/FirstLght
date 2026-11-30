@@ -368,6 +368,15 @@ try{
   await page.locator('[data-tab=chart]').click();await page.getByRole('button',{name:'快捷案例',exact:true}).click();await page.locator('summary').filter({hasText:'关系星系'}).click();await page.locator('[data-destination=synastry]').click();
   await page.locator('[data-select-other]').click();await page.locator('[data-other]').first().click();
   await page.getByText(/契合度 \d+%/).first().waitFor();
+  // v1.3.0：合婚对照卡——四体系并置，不再有加权总分与雷达图。
+  await page.locator('.compat-card').waitFor();
+  assert.equal(await page.locator('.compat-dir').count(),4,'四维方向行应齐全');
+  assert.equal(await page.locator('.compat-total').count(),0,'加权总分已移除');
+  assert.equal(await page.locator('.compat-radar').count(),0,'雷达图随归一化分数一并移除');
+  const compatKind=await page.locator('.compat-cons').getAttribute('data-k');
+  assert(['support','challenge','mixed','neutral','divergent','insufficient'].includes(compatKind),'共识类型不合法: '+compatKind);
+  for(const v of await page.locator('.compat-dir').evaluateAll(ns=>ns.map(n=>n.dataset.v)))assert(['support','mixed','challenge','unknown'].includes(v),'方向值不合法: '+v);
+  if(process.env.FIRSTLIGHT_SNAP)await page.locator('.compat-card').screenshot({path:'build/compat-130.png'});
   await page.locator('[data-pair-picker-toggle]').click();await page.locator('.pair-picker-item[data-pair-mode=composite]').waitFor({state:'visible',timeout:10000});
   await page.locator('.pair-picker-item[data-pair-mode=composite]').click();await page.locator('.pair-reading').waitFor();assert.equal(await page.locator('#westernChart').count(),1);
   await page.screenshot({path:'build/mobile-'+engine+'-composite-'+width+'.png'});await shareSnapshot('composite');

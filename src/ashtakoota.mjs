@@ -54,5 +54,19 @@ export function ashtakoota(aVedic,bVedic){
  const nd=bNd===gNd;
  add('nadi','命脉',8,nd?0:8,nd?`同${NADI_ZH[bNd]}`:`${NADI_ZH[bNd]} × ${NADI_ZH[gNd]}`);
  const total=Math.round(items.reduce((s,x)=>s+x.score,0)*10)/10;
- return {total,max:36,items,moon:{a:{sign:bS,nak:bN,pada:am.pada},b:{sign:gS,nak:gN,pada:bm.pada}},percent:Math.round(total/36*100),guidance:items.filter(x=>x.score<x.max/2).map(x=>x.zh+'分偏低：适合在日常沟通中核对双方需求，不以分数代替相处体验。').join(' '),note:'北印八科有向评分表：A方参照传统女方栏、B方参照男方栏；非医学或关系实证，不自动套用流派化解例外。可交换双方查看反向分数。' };
+ /* v1.3.0：Dosha（否决项）。
+  * 传统 Ashtakoota 里 Nadi / Bhakoot / Gana 三项不是普通过失，而是「Dosha」——单条成立即可
+  * 压过总分（例：Nadi 同脉纵得 28 分，老派仍判不宜）。旧实现只把它们当成一个 8/7/6 分的普通项，
+  * 加进总分后信息就消失了：25/36 看起来「佳」，实际可能带着一条否决项。
+  * 这里单列出来但不替用户裁定——各流派豁免条件不一（同星宿不同 pada、月亮同宫、星座同主等），
+  * 本盘一律不自动豁免，交给用户按自己信的口径判断。 */
+ const doshas=[];
+ const byKey=k=>items.find(x=>x.key===k);
+ const nadi=byKey('nadi');
+ if(nadi&&nadi.score===0)doshas.push({key:'nadi',zh:'Nadi Dosha（同脉）',note:'双方月亮落同一脉（初/中/末）。传统视为需化解项；各流派有豁免条件（如同星宿不同 pada、月亮同宫等），本盘不自动豁免。'});
+ const bhakoot=byKey('bhakoot');
+ if(bhakoot&&bhakoot.score===0)doshas.push({key:'bhakoot',zh:'Bhakoot Dosha（情位不吉）',note:'月亮星座落传统认为不利的相对位（相差 2/5/6/8/9/12 位）。主情绪节奏、家庭观念与金钱观易错位，需靠规则与分工化解。'});
+ const gana=byKey('gana');
+ if(gana&&gana.score<=1)doshas.push({key:'gana',zh:'Gana Dosha（天性相冲）',note:'一方天神、一方阿修罗（或该项得分极低）的组合。传统视为性情基调冲突，多表现为节奏快慢与情绪表达方式的差异。'});
+ return {total,max:36,items,doshas,moon:{a:{sign:bS,nak:bN,pada:am.pada},b:{sign:gS,nak:gN,pada:bm.pada}},percent:Math.round(total/36*100),guidance:items.filter(x=>x.score<x.max/2).map(x=>x.zh+'分偏低：适合在日常沟通中核对双方需求，不以分数代替相处体验。').join(' '),note:'北印八科有向评分表：A方参照传统女方栏、B方参照男方栏；非医学或关系实证，不自动套用流派化解例外。可交换双方查看反向分数。'};
 }

@@ -657,10 +657,10 @@ function pairReportCard(r,sel){
 // v0.91.0：深报告顶部总评条——把四维加权评分以摘要形式带进成文报告（含导出文字版/长图）。
 // 与星盘视图的 compatCard（雷达图+权重滑块）互补：这里给一行浓缩总评，导出时也带上。
 function compatSummary(c){
- const dims=c.dims||{},labels={bazi:'八字',ziwei:'紫微',vedic:'印度八科',west:'西占'};
- const order=['bazi','ziwei','vedic','west'];
- const chips=order.map(k=>`<span class="pair-compat-chip"><b>${labels[k]}</b>${dims[k]?.score??'—'}</span>`).join('');
- return `<div class="pair-compat-head"><b class="pair-compat-total">${c.total??'—'}</b><span class="pair-compat-unit">/100</span><span class="pair-compat-label">合婚量化 · 四维加权</span></div><div class="pair-compat-chips">${chips}</div><small class="pair-compat-note">${esc(c.method||'')}</small>`;
+ const dims=c.dims||{},cons=c.consensus||{},labels={bazi:'八字',ziwei:'紫微',vedic:'印度八科',west:'西占'};
+ const order=['bazi','ziwei','vedic','west'],V={support:'助',mixed:'抵',challenge:'耗',unknown:'缺'};
+ const chips=order.map(k=>`<span class="pair-compat-chip" data-v="${dims[k]?.verdict||'unknown'}"><b>${labels[k]}</b>${V[dims[k]?.verdict]||'缺'}</span>`).join('');
+ return `<div class="pair-compat-head"><b class="pair-compat-total">${cons.support||0} 助 · ${cons.challenge||0} 耗</b><span class="pair-compat-unit">四体系</span><span class="pair-compat-label">合婚对照</span></div><div class="pair-compat-chips">${chips}</div><p class="pair-compat-text">${esc(cons.text||'')}</p>`;
 }
 // v0.75.0：第二人允许两种来源——案例库里的案例，或一次性输入的生辰（s.otherInline）。
 // 后者自带 birth 对象，直接送进接口，不用再走 normalized()。
@@ -797,33 +797,23 @@ const PAIR_MODES={
  'davison':{label:'时空盘',icon:'⌖',desc:'出生时刻/地点取中点，看关系的时间与地点'}
 };
 const PAIR_MODE_ORDER=['cross-a','cross-b','synastry','composite','mars-a','mars-b','davison'];
-// v0.86.0：合婚量化评分卡片。四维加权总分 + 分维度说明 + SVG 雷达图（四轴：八字/紫微/印度八科/西占）。
-// 雷达图用 0~100 归一化到多边形，中心 50 为中性参考线；维度明细分列各自得分与证据说明。
+// v1.3.0：合婚对照卡——四体系并置 + 共识条，不再有总分与雷达图。
+// 为什么删雷达图：雷达图要求四个维度都能归一化到 0~100 才画得出来，而「归一化到 100」
+// 正是伪精确的来源。方向判断不需要虚构刻度，四行并置反而能一眼看出体系之间是否分歧。
+const COMPAT_LABEL={bazi:'八字',ziwei:'紫微斗数',vedic:'印度八科',west:'西方占星'};
+const COMPAT_VERDICT={support:['偏助力','↑'],mixed:['两相抵消','≈'],challenge:['偏耗散','↓'],unknown:['证据不足','—']};
 function compatCard(c){
- const dims=c.dims||{},labels={bazi:'八字',ziwei:'紫微',vedic:'印度八科',west:'西占'};
+ const dims=c.dims||{},cons=c.consensus||{};
  const order=['bazi','ziwei','vedic','west'];
- // v0.90.0：权重可调——默认取后端 weights，存 localStorage，拖动滑块实时重算总分。
- // 总分 = Σ(维度得分 × 权重) / Σ权重；各维度分数与雷达图不变（那是体系自身证据），只有总分随口径加权。
- const DEFAULT_W=c.weights||{bazi:.30,ziwei:.25,vedic:.30,west:.15};
- const KEY='xy_compat_weights';
- let w=DEFAULT_W;
- try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');if(saved&&order.every(k=>Number.isFinite(saved[k])))w=order.reduce((o,k)=>(o[k]=Math.max(0,Number(saved[k])),o),{});}catch{}
- const sum=order.reduce((t,k)=>t+w[k],0)||1;
- const totalOf=ww=>Math.round(order.reduce((t,k)=>t+(dims[k]?.score??0)*(ww[k]??0),0)/(order.reduce((t,k)=>t+(ww[k]??0),0)||1));
- const cx=120,cy=105,R=78;
- const pt=(i,r)=>{const a=-Math.PI/2+i*2*Math.PI/order.length;return [cx+r*Math.cos(a),cy+r*Math.sin(a)];};
- const poly=(r)=>order.map((_,i)=>pt(i,r).join(',')).join(' ');
- const scorePoly=order.map((k,i)=>pt(i,Math.max(6,Math.min(R,(dims[k]?.score??0)/100*R))).join(',')).join(' ');
- const dots=order.map((k,i)=>{const [x,y]=pt(i,Math.max(6,Math.min(R,(dims[k]?.score??0)/100*R)));return `<circle cx="${x}" cy="${y}" r="3.2" fill="#ff4f8b"/>`;}).join('');
- const spokes=order.map((_,i)=>{const [x,y]=pt(i,R);return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="rgba(24,14,20,.12)"/>`;}).join('');
- const labelsHTML=order.map((k,i)=>{const [x,y]=pt(i,R+16);return `<text x="${x}" y="${y}" text-anchor="middle" font-size="10" fill="rgba(74,67,71,.8)">${labels[k]}</text>`;}).join('');
- const rows=order.map(k=>`<div class="compat-row"><span class="compat-lbl">${labels[k]}</span><span class="compat-val">${dims[k]?.score??'—'}</span><span class="compat-note">${esc(dims[k]?.label||'')}</span></div>`).join('');
- const sliders=order.map(k=>`<label class="compat-w"><span>${labels[k]}</span><input type="range" min="0" max="100" step="5" value="${Math.round((w[k]??0)*100)}" data-compat-w="${k}" aria-label="${labels[k]}权重"><span class="compat-w-pct" data-compat-w-pct="${k}">${Math.round((w[k]??0)*100)}%</span></label>`).join('');
- return `<article class="card compat-card"><h2>合婚量化 · 四维加权 <b class="compat-total">${totalOf(w)}</b><small>/100</small></h2>
- <div class="compat-flex"><svg class="compat-radar" viewBox="0 0 240 226" role="img" aria-label="四维合婚评分雷达图">${[78,52,26].map(r=>`<polygon points="${poly(r)}" fill="none" stroke="rgba(24,14,20,.10)"/>`).join('')}${spokes}<polygon points="${poly(78)}" fill="rgba(255,79,139,.04)" stroke="rgba(255,79,139,.25)"/><polygon points="${scorePoly}" fill="rgba(255,79,139,.18)" stroke="#ff4f8b" stroke-width="1.6"/>${dots}${labelsHTML}</svg>
- <div class="compat-rows">${rows}</div></div>
- <details class="compat-w-details"><summary>权重可调 · 点击展开</summary><div class="compat-w-list" data-compat-ws>${sliders}</div><button type="button" class="compat-w-reset" data-compat-w-reset>恢复默认</button></details>
- <small>${esc(c.method||'')}</small></article>`;
+ const rows=order.map(k=>{
+  const d=dims[k]||{},v=COMPAT_VERDICT[d.verdict]||COMPAT_VERDICT.unknown;
+  return `<div class="compat-dir" data-v="${d.verdict||'unknown'}"><div class="compat-dir-head"><b>${COMPAT_LABEL[k]}</b><span class="compat-dir-tag">${v[1]} ${v[0]}</span></div><p class="compat-dir-raw">${esc(d.raw||'—')}</p><small class="compat-dir-note">${esc(d.label||'')}</small></div>`;
+ }).join('');
+ const count=(n,zh)=>`<span class="compat-cons-cell"><b>${n||0}</b>${zh}</span>`;
+ return `<article class="card compat-card"><h2>合婚对照 · 四体系并置</h2>
+ <div class="compat-cons" data-k="${cons.kind||''}"><div class="compat-cons-count">${count(cons.support,'助')}${count(cons.challenge,'耗')}${count(cons.mixed,'抵')}${count(cons.unknown,'缺')}</div><p>${esc(cons.text||'')}</p></div>
+ <div class="compat-dirs">${rows}</div>
+ <details class="compat-why"><summary>为什么不给总分</summary><p>${esc(c.method||'')}</p></details></article>`;
 }
 function synastry(ctx){
  const id='synastry',s=stateFor(ctx,id,{mode:'synastry',view:'star',pickerOpen:false,aspects:{filter:'main',expanded:false},kootaDir:'forward',kootaOpen:false,reportOpen:true}),r=s.result;
@@ -882,6 +872,7 @@ function synastry(ctx){
  ${pairKeyStarsCard(r.keyStars)}
  ${pairCycleCard(r.cycle,s.cycleSel)}
  ${r.vedic.koota?(()=>{const kt=(r.fit.kootaBoth?.[s.kootaDir])||{total:r.vedic.koota.total,max:r.vedic.koota.max,items:r.vedic.koota.items,percent:r.vedic.koota.percent,label:'当前案例 × 第二人'};const shown=kt.items.filter(x=>x.score<x.max/2).slice(0,4);const low=kt.items.filter(x=>x.score<x.max/2).length;const rows=s.kootaOpen?kt.items:shown;return `<article class="card"><h2>印度八项合婚 · ${kt.total}/${kt.max}（${kt.percent}%）</h2>
+ ${(kt.doshas||[]).length?`<div class="koota-dosha">${kt.doshas.map(d=>`<p><b>${esc(d.zh)}</b> · ${esc(d.note)}</p>`).join('')}</div>`:''}
  ${r.fit.kootaBoth?`<div class="koota-dir-rail" aria-label="八科方向">${[['forward',(r.fit.kootaBoth.forward.label)+' · '+r.fit.kootaBoth.forward.percent+'%'],['reverse',(r.fit.kootaBoth.reverse.label)+' · '+r.fit.kootaBoth.reverse.percent+'%']].map(([d,l])=>btn(l,`data-koota-dir="${d}" aria-pressed="${s.kootaDir===d}"`)).join('')}</div>`:''}
  ${s.kootaOpen?table(['项目','得分','依据'],rows.map(x=>[({varna:'Varna',vashya:'Vashya',tara:'Tara',yoni:'Yoni',maitri:'Graha Maitri',gana:'Gana',bhakoot:'Bhakoot',nadi:'Nadi'}[x.key])+' '+x.zh,x.score+'/'+x.max,x.note])):(rows.length?`<div class="stack">${rows.map(x=>`<p><b>${({varna:'Varna',vashya:'Vashya',tara:'Tara',yoni:'Yoni',maitri:'Graha Maitri',gana:'Gana',bhakoot:'Bhakoot',nadi:'Nadi'}[x.key])} ${esc(x.zh)}</b> · ${x.score}/${x.max} · ${esc(x.note)}</p>`).join('')}</div>`:'<p>八科相对均衡，无明显偏低项。</p>')}
  ${low>0&&!s.kootaOpen?btn('展开全部 '+kt.items.length+' 科（含 '+low+' 科偏低）▾','data-koota-toggle'):''}${s.kootaOpen?btn('收起 ▴','data-koota-toggle'):''}
@@ -900,25 +891,7 @@ function synastry(ctx){
  const expand=$('[data-pair-expand]',ctx.root);if(expand)expand.onclick=()=>{s.showPairAspects=!s.showPairAspects;synastry(ctx);};
  const kootaToggle=$('[data-koota-toggle]',ctx.root);if(kootaToggle)kootaToggle.onclick=()=>{s.kootaOpen=!s.kootaOpen;synastry(ctx);};
  for(const b of ctx.root.querySelectorAll('[data-koota-dir]'))b.onclick=()=>{if(s.kootaDir===b.dataset.kootaDir)return;s.kootaDir=b.dataset.kootaDir;synastry(ctx);};
- // v0.90.0：合婚量化权重可调——拖动滑块实时重算总分并持久化；恢复默认清空存储。
- const compatWs=ctx.root.querySelector('[data-compat-ws]');
- if(compatWs){
-  const order=['bazi','ziwei','vedic','west'],WKEY='xy_compat_weights';
-  const totalEl=ctx.root.querySelector('.compat-total');
-  const apply=()=>{
-   let w={};
-   for(const k of order){const s=compatWs.querySelector(`[data-compat-w="${k}"]`);if(s)w[k]=Number(s.value)/100;}
-   const dims=r?.compat?.dims||{};
-   const denom=order.reduce((t,k)=>t+(w[k]||0),0)||1;
-   const total=Math.round(order.reduce((t,k)=>t+(dims[k]?.score??0)*(w[k]||0),0)/denom);
-   if(totalEl)totalEl.textContent=total;
-   for(const k of order){const p=compatWs.querySelector(`[data-compat-w-pct="${k}"]`);if(p)p.textContent=Math.round((w[k]||0)*100)+'%';}
-   try{localStorage.setItem(WKEY,JSON.stringify(w));}catch{}
-  };
-  for(const s of compatWs.querySelectorAll('[data-compat-w]'))s.oninput=apply;
-  const reset=ctx.root.querySelector('[data-compat-w-reset]');
-  if(reset)reset.onclick=()=>{for(const s of compatWs.querySelectorAll('[data-compat-w]')){s.value=Math.round((r?.compat?.weights?.[s.dataset.compatW]??0)*100);}try{localStorage.removeItem(WKEY);}catch{}apply();};
- }
+ // v1.3.0：权重滑块随加权总分一并移除——总分已删，滑块无处可调，留着只会诱导用户「试到喜欢的分数」。
  // 关系周期：点任一月切换下方细则（默认落在最高分月）。
  // 每次切换都会整段重渲染，DOM 一换焦点就掉回 body，所以切换后要把焦点放回该月；
  // 另给 ←/→ 逐月移动，键鼠混用不必重新 Tab 一遍。

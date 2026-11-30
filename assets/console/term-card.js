@@ -3,6 +3,8 @@ import {MORE_DICTIONARY} from './dictionary-more.js';
 
 const ALL={...DICTIONARY,...MORE_DICTIONARY};
 const ALIAS={桃花:'咸池桃花',咸池:'咸池桃花',咸池桃花:'咸池桃花',文昌贵人:'文昌',天乙:'天乙贵人',太极:'太极贵人',华盖星:'华盖',驿马星:'驿马',羊刃星:'羊刃',
+ // 八字引擎输出「天德贵人/月德贵人」，词典条目用「天德/月德」——补别名，否则点开只能看到兜底文案
+ 天德贵人:'天德',月德贵人:'月德',
  // 西占相位/尊贵度别名
  刑:'四分相',冲:'对相',拱:'三分相',hex:'六分相',六合:'合相',trine:'三分相',square:'四分相',opposition:'对相',conjunction:'合相',
  exaltation:'旺相',domicile:'入庙',fall:'落陷',detriment:'入弱',orb:'容许度',

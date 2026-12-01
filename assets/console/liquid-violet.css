@@ -1049,3 +1049,76 @@ body.dark #termSheet .tc-quote{background:rgba(169,140,240,.13);border-left-colo
 body.dark #termSheet .tc-quote-label{color:#cbb2f5!important}
 body.dark #termSheet .tc-note{color:#b8aecb}
 body.dark #termSheet .tc-disclaimer{color:#938aa7!important}
+
+/* ===== v1.12.0 上机回归：显式 body.dark 在浅色系统下不触发 prefers-color-scheme，
+   旧修复只要写在 @media(prefers-color-scheme:dark) 里就全部失效。以下按用户截图
+   逐项收口：模块面板浅底浅字、配置面板取值不可读、案例抽屉透底、时点图表白底白字。 */
+body.dark #moduleSheet .dialog-content{
+  background:linear-gradient(165deg,rgba(38,31,56,.99),rgba(28,23,44,.99))!important;
+  border-color:rgba(255,255,255,.14)!important;
+  color:#eee9f6!important;
+}
+body.dark #moduleSheet .mod-group h4{color:#c3aef0!important}
+body.dark #moduleSheet .mod-hint{color:#a89fbe!important}
+body.dark #moduleSheet .mod-name{color:#e2dbf2!important}
+body.dark #moduleSheet .mod-ico{color:#cbb2f5!important}
+body.dark #moduleSheet .mod-item[aria-pressed=true] .mod-name,
+body.dark #moduleSheet .mod-item[aria-pressed=true] .mod-ico{color:#fff!important}
+
+/* cfg-row 的 border-top 配上 999px 圆角，会被画成一摞胶囊；改直边分隔线 */
+#configSheet .cfg-row{border-radius:0!important}
+/* 844 高视口下 14 行配置正好差几像素被裁：收紧分组间距，不缩短 46px 触控行 */
+#configSheet .cfg-group{margin-bottom:12px!important}
+#configSheet .cfg-group h4{margin-bottom:5px!important}
+body.dark #configSheet .cfg-value,
+body.dark #configSheet .cfg-side{color:#d2c9e8!important}
+body.dark #configSheet .cfg-group h4{color:#b6a3e8!important}
+body.dark #configSheet .cfg-chev{color:#b6a3e8!important}
+
+/* 案例抽屉 0.94 的透明度会把底下白底图表透上来，文字像被划掉 */
+body.dark #caseDrawer{
+  background:linear-gradient(168deg,rgba(34,27,48,.995),rgba(26,21,38,.995))!important;
+  border-color:rgba(255,255,255,.14)!important;
+}
+body.dark #caseDrawer .dialog-content{background:transparent!important;color:#e9e3f6!important}
+body.dark #caseDrawer #prefs label{color:#ddd5ee!important;line-height:1.55!important}
+body.dark #caseDrawer #prefs select,
+body.dark #caseDrawer #prefs input[type=text],
+body.dark #caseDrawer #prefs input[type=number]{
+  background:#211b32!important;border-color:rgba(255,255,255,.18)!important;color:#ede7f7!important;
+  min-height:40px!important;
+}
+
+/* 时间口径条：深色版原先只在媒体查询里，显式深色主题下是白底浅字 */
+/* #screen p 是 ID 级 !important，普通 body.dark .x 压不住，必须同级带上 #screen */
+body.dark #screen .time-basis-note{
+  background:rgba(40,32,48,.94)!important;
+  border-color:rgba(206,164,255,.24)!important;
+  color:#d8d2e8!important;
+}
+body.dark .time-basis-note b{color:#cbb2f5!important}
+body.dark .time-basis-note .tb-warn{color:#e39bff!important}
+
+/* 运势起伏：浅色渐变 + 提亮后的浅字 = 看不清，整块换深底并逐项压回对比度 */
+body.dark .trend-block{
+  background:linear-gradient(165deg,rgba(46,38,60,.96),rgba(34,28,44,.95))!important;
+  box-shadow:inset 0 0 0 1px rgba(185,163,242,.18),0 10px 24px -22px rgba(0,0,0,.8)!important;
+  color:#e9e3f6!important;
+}
+body.dark .trend-head h3{color:#eee9fb!important}
+body.dark .trend-range{color:#cbb2f5!important}
+body.dark #screen .trend-legend,
+body.dark #screen .trend-cap{color:#b8aecb!important}
+body.dark .trend-axis .ta,
+body.dark .trend-axis .ta.now,
+body.dark .trend-axis .ta.on{color:#cfc6e6!important;font-weight:700!important}
+body.dark .trend-svg .tbase{stroke:rgba(206,164,255,.42)!important}
+body.dark .trend-svg .tbase-lab,
+body.dark .trend-svg .tval{fill:#e6ddfa!important;stroke:#2a2336!important}
+body.dark .trend-svg .tpin{fill:#2a2336!important;stroke:#cbb2f5!important}
+body.dark .cm-seg b,
+body.dark .cm-seg em,
+body.dark .cm-seg.on b,
+body.dark .cm-seg.on em,
+body.dark .cm-foot{color:#cfc6e6!important}
+body.dark .timeline .time-row>strong{color:#cfc6e6!important}

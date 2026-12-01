@@ -1,8 +1,20 @@
 {
   "name": "星谕 FirstLight",
-  "version": "1.11.0",
-  "build": 231,
+  "version": "1.12.0",
+  "build": 232,
   "releases": [
+    {
+      "version": "1.12.0",
+      "build": 232,
+      "revision": "local",
+      "at": "2026-12-01T18:57:22.735Z",
+      "items": [
+        "修复紫微盘面下方缺口：liquid.css 的 #screen .zi-board 用 clamp(420px,58svh,600px) 撑高盘面，而四行宫格实际只有约 478px，align-content:start 把多出的空间全部留在底部。改为内容自适应、min-height:0，430×932 实测盘面底与时间口径条之间 0px 空隙。",
+        "修复显式深色主题下的可读性根因：xy:appearance=dark 只打 body.dark，浅色系统里 @media(prefers-color-scheme:dark) 不生效，旧修复全部失效。模块面板、配置面板取值、案例抽屉、时间口径条、运势起伏图表改为 body.dark 直接覆盖；#screen p 的 ID 级 !important 用同级选择器压回。",
+        "修复配置面板视觉重叠：cfg-row 的 999px 圆角把 border-top 画成一摞胶囊，改直边分隔线；收紧分组间距，844 高视口下 14 行配置不再被裁掉最后一项，46px 触控行高不变。",
+        "新增 4 条回归测试（test/ui-dark-212.test.mjs），全量 489/489；Chromium/WebKit 三视口冒烟与暗色上机截图复核通过，零页面报错。"
+      ]
+    },
     {
       "version": "1.11.0",
       "build": 231,

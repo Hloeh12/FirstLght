@@ -2163,12 +2163,15 @@ dialog.sheet:not(#inputSheet) .dialog-content,.sheet.sheet:not(#inputSheet) .dia
 #screen .zi-center{background:linear-gradient(160deg,#fffafc,#fff5f9)!important}
 #screen .zi-board{background:transparent!important;border:0!important}
 /* 盘面行高：design.css 把 4 行钉成 1fr（等于把行高锁死），宫格内容一多就
-   顶出格子。改成按内容自适应、只保底最小高度，并让行从顶部排。 */
+   顶出格子。改成按内容自适应、行从顶部排。
+   v1.12.0：撤掉 min-height clamp——高视口下 4 行宫格只有约 478px，而 clamp
+   会把盘面撑到 600px，align-content:start 让多出的空间全留在底部，形成
+   用户截图里那条「盘面下方缺口」。内容自适应本身已保证宫格不被裁切。 */
 #screen .zi-board{
  grid-template-rows:none!important;
  grid-auto-rows:minmax(118px,auto)!important;
  align-content:start!important;align-items:stretch!important;
- height:auto!important;min-height:clamp(420px,58svh,600px)!important;
+ height:auto!important;min-height:0!important;
  overflow:hidden!important;
 }
 /* 宫名行：与辅星之间留出可见分界；宫名不是词条，去掉点线下划线 */

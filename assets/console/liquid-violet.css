@@ -1122,3 +1122,209 @@ body.dark .cm-seg.on b,
 body.dark .cm-seg.on em,
 body.dark .cm-foot{color:#cfc6e6!important}
 body.dark .timeline .time-row>strong{color:#cfc6e6!important}
+
+/* ===== v1.12.1 全模块深色巡检：同一根因的剩余页面 =====
+   design.css 的 body{color:#17141f!important} 是 !important，body.dark 的墨色
+   继承不过来；六爻等没有单独设色的页面因此整页深字。先修默认墨色，再逐块收口。 */
+body.dark{color:#ece7f1!important}
+
+/* 出生资料：原生 date/time 已隐藏，显示层是 output，仍是白底深字 */
+body.dark #birthForm label{color:#d0c8dc!important}
+body.dark #birthForm label>output{
+  background:#1e1a2e!important;
+  border-color:rgba(255,255,255,.18)!important;
+  color:#ebe6f5!important;
+}
+body.dark #birthForm label>output:empty::before{color:#8d86a3!important}
+
+/* 深度报告：导语、速览、指标与要点都是浅底，正文却已提亮成浅字 */
+body.dark #reportSheet .rpt-topbar{
+  background:rgba(34,27,48,.96)!important;
+  border-bottom-color:rgba(255,255,255,.12)!important;
+}
+body.dark #reportSheet .rpt-brand{color:#cbb2f5!important}
+body.dark #reportSheet .rpt-lead{
+  background:rgba(46,38,60,.92)!important;
+  border-left-color:#b98cf0!important;
+  color:#d8d2e8!important;
+}
+body.dark #reportSheet .rpt-scope-note{
+  background:rgba(124,92,214,.12)!important;
+  border-color:rgba(206,164,255,.28)!important;
+  color:#d8c8f5!important;
+}
+body.dark #reportSheet .rpt-brief{
+  background:linear-gradient(158deg,rgba(46,38,60,.96),rgba(34,28,44,.96))!important;
+  border-color:rgba(206,164,255,.22)!important;
+}
+body.dark #reportSheet .rpt-brief-head b{color:#e6d0ff!important}
+body.dark #reportSheet .rpt-brief-head small,
+body.dark #reportSheet .rpt-brief-note{color:#a89fbe!important}
+body.dark #reportSheet .rpt-metric{
+  background:rgba(255,255,255,.06)!important;
+  border-color:rgba(255,255,255,.10)!important;
+}
+body.dark #reportSheet .rpt-metric small,
+body.dark #reportSheet .rpt-metric span{color:#a89fbe!important}
+body.dark #reportSheet .rpt-metric b{color:#e6d0ff!important}
+body.dark #reportSheet .rpt-point-go{
+  background:rgba(255,255,255,.06)!important;
+  border-color:rgba(255,255,255,.10)!important;
+}
+body.dark #reportSheet .rpt-point-t{color:#e9e3f6!important}
+body.dark #reportSheet .rpt-point-go em,
+body.dark #reportSheet .rpt-point-ev{color:#b6a8c8!important}
+body.dark #reportSheet .rpt-brief-act .rpt-act.ghost{
+  background:rgba(255,255,255,.08)!important;
+  color:#e6d0ff!important;
+  border-color:rgba(206,164,255,.28)!important;
+}
+body.dark #reportSheet .rpt-toc{
+  background:rgba(46,38,60,.90)!important;
+  border-color:rgba(206,164,255,.22)!important;
+}
+
+/* 洞见：系统切换条与六维折叠卡还是白底，正文已被提亮成浅灰 */
+body.dark #screen .insight-system-tabs{
+  background:rgba(46,38,60,.90)!important;
+  border-color:rgba(255,255,255,.12)!important;
+}
+body.dark #screen .insight-system-tabs button{
+  background:transparent!important;
+  border-color:transparent!important;
+  color:#b8aecb!important;
+}
+body.dark #screen .insight-system-tabs button[aria-pressed=true]{
+  background:rgba(124,92,214,.30)!important;
+  border-color:rgba(206,164,255,.34)!important;
+  color:#f0e8ff!important;
+}
+body.dark #screen .is-dims{
+  background:rgba(46,38,60,.92)!important;
+  border-color:rgba(206,164,255,.16)!important;
+}
+body.dark #screen .is-dim{border-top-color:rgba(206,164,255,.12)!important}
+body.dark #screen .is-dim.is-open{background:rgba(255,255,255,.03)!important}
+body.dark #screen .is-dim-title{color:#e6d0ff!important}
+body.dark #screen .is-dim-text p{color:#cbc2d6!important}
+body.dark #screen .is-dim-text b{color:#d8b4ff!important}
+body.dark #screen .is-dim-gist{color:#a79ab7!important}
+body.dark #screen .is-dim-no{
+  color:#d8b4ff!important;
+  background:rgba(124,92,214,.16)!important;
+  border-color:rgba(206,164,255,.22)!important;
+}
+body.dark #screen .is-dim.is-open .is-dim-no{
+  color:#fff!important;
+  background:linear-gradient(160deg,#b36bff,#802fd9)!important;
+}
+body.dark #screen .is-dim .is-chip{
+  background:rgba(255,255,255,.08)!important;
+  border-color:rgba(206,164,255,.22)!important;
+  color:#dbc8f0!important;
+}
+body.dark #screen .is-dims-all{
+  background:rgba(255,255,255,.07)!important;
+  border-color:rgba(206,164,255,.28)!important;
+  color:#d8b4ff!important;
+}
+
+/* 择日：日卡、摘要、时辰格、标签全是浅底，深色下不是看不清就是刺眼白块 */
+body.dark #screen .cal-basis{
+  background:rgba(46,38,60,.92)!important;
+  border-color:rgba(206,164,255,.18)!important;
+  color:#d8d2e8!important;
+}
+body.dark #screen .cal-basis small{color:#a89fbe!important}
+body.dark #screen .cal-summary{
+  background:linear-gradient(135deg,rgba(46,38,60,.96),rgba(34,28,44,.96))!important;
+  border-color:rgba(206,164,255,.18)!important;
+}
+body.dark #screen .cal-summary b{color:#e6d0ff!important}
+body.dark #screen .cal-summary small,
+body.dark #screen .cal-summary-top span{color:#a89fbe!important}
+body.dark #screen .cal-summary-top b{color:#d8b4ff!important}
+body.dark #screen .cal-day{
+  background:linear-gradient(155deg,rgba(46,38,60,.95),rgba(34,28,44,.95))!important;
+  border-color:rgba(255,255,255,.12)!important;
+}
+body.dark #screen .cal-date b{color:#eee9fb!important}
+body.dark #screen .cal-date small,
+body.dark #screen .cal-gz small,
+body.dark #screen .cal-score span{color:#a89fbe!important}
+body.dark #screen .cal-gz b{color:#d8b4ff!important}
+body.dark #screen .cal-score b{color:#e6d0ff!important}
+body.dark #screen .cal-tag.up{
+  background:rgba(124,92,214,.20)!important;
+  color:#d8b4ff!important;
+}
+body.dark #screen .cal-tag.down{
+  background:rgba(255,255,255,.07)!important;
+  color:#b6adc9!important;
+}
+body.dark #screen .cal-tag.neu{
+  background:rgba(255,255,255,.06)!important;
+  color:#a89fbe!important;
+}
+body.dark #screen .cal-detail{border-top-color:rgba(206,164,255,.18)!important}
+body.dark #screen .cal-detail>summary{color:#b8aecb!important}
+body.dark #screen .cal-ev li{background:rgba(255,255,255,.06)!important}
+body.dark #screen .cal-ev li.down{background:rgba(255,255,255,.04)!important}
+body.dark #screen .cal-ev li span{color:#e9e3f6!important}
+body.dark #screen .cal-ev li b{color:#d8b4ff!important}
+body.dark #screen .cal-hours .cal-hour,
+body.dark #screen .cal-hour{
+  background:rgba(255,255,255,.06)!important;
+  border-color:rgba(255,255,255,.10)!important;
+}
+body.dark #screen .cal-hour[data-tier=上吉],
+body.dark #screen .cal-hour[data-tier=吉]{background:rgba(124,92,214,.16)!important}
+body.dark #screen .cal-hour[data-tier=避]{background:rgba(255,255,255,.04)!important}
+body.dark #screen .cal-hour b{color:#d8b4ff!important}
+body.dark #screen .cal-hour span{color:#cfc6e6!important}
+body.dark #screen .cal-moment{
+  background:rgba(255,255,255,.06)!important;
+  border-color:rgba(255,255,255,.12)!important;
+}
+body.dark #screen .cal-moment b{color:#d8b4ff!important}
+body.dark #screen .cal-moment span{color:#cfc6e6!important}
+body.dark #screen .cal-act{
+  background:rgba(255,255,255,.08)!important;
+  border-color:rgba(255,255,255,.14)!important;
+  color:#e9e3f6!important;
+}
+body.dark #screen .cal-sui>span,
+body.dark #screen .cal-sui i{background:rgba(255,255,255,.07)!important;color:#b6adc9!important}
+body.dark #screen .cal-sui i[data-role=use]{background:rgba(124,92,214,.20)!important;color:#d8b4ff!important}
+body.dark #screen .cal-sui i[data-role=avoid]{background:rgba(255,255,255,.06)!important;color:#b6adc9!important}
+
+/* 六爻：没有单独设色的页面，正文继承 body 的深墨色，整页几乎读不出来 */
+body.dark #screen .liuyao-view{color:#e9e3f6!important}
+body.dark #screen .liuyao-view table{
+  border-color:rgba(255,255,255,.14)!important;
+}
+body.dark #screen .liuyao-view th{
+  background:rgba(255,255,255,.06)!important;
+  color:#e6d0ff!important;
+  border-color:rgba(255,255,255,.14)!important;
+}
+body.dark #screen .liuyao-view td{
+  color:#e9e3f6!important;
+  border-color:rgba(255,255,255,.12)!important;
+}
+body.dark #screen .liuyao-view td b{color:#e6d0ff!important}
+
+/* 双人合盘：星盘/生辰合盘切换条是浅灰药丸，白字压在上面 */
+body.dark #screen .pair-main-tabs{
+  background:rgba(255,255,255,.06)!important;
+  border-color:rgba(255,255,255,.12)!important;
+}
+body.dark #screen .pair-main-tabs button{
+  background:transparent!important;
+  border:0!important;
+  color:#cfc6e6!important;
+}
+body.dark #screen .pair-main-tabs button[aria-selected=true]{
+  background:linear-gradient(135deg,#9a7bea,#7c5cd6)!important;
+  color:#fff!important;
+}

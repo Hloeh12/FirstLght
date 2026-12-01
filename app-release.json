@@ -1,8 +1,20 @@
 {
   "name": "星谕 FirstLight",
-  "version": "1.12.0",
-  "build": 232,
+  "version": "1.12.1",
+  "build": 233,
   "releases": [
+    {
+      "version": "1.12.1",
+      "build": 233,
+      "revision": "local",
+      "at": "2026-12-01T19:47:15.516Z",
+      "items": [
+        "全模块深色巡检：同一根因继续收口——深度报告的顶部栏/导语/速览卡、洞见的体系切换条与六维折叠卡、择日日卡与时辰格、六爻表、双人合盘页签、出生资料日期时刻框，全部改为 body.dark 深底浅字。",
+        "补上默认墨色：design.css 的 body 用 color:#17141f!important，body.dark 的浅色墨度继承不过来，六爻等未单独设色的页面整页深字；现以 body.dark{color:#ece7f1!important} 同级压回。",
+        "版本面板数据修复：发布记录用 at 而非 date、且无 title 字段，关于页与历次更新曾显示「undefined」；改为 at/date 兼容读取，标题缺失时不再渲染 undefined。",
+        "新增 6 条回归测试（test/ui-dark-panels-213.test.mjs），全量 495/495；Chromium 三视口 + WebKit 冒烟与暗色全面板截图复核通过。"
+      ]
+    },
     {
       "version": "1.12.0",
       "build": 232,

@@ -129,17 +129,18 @@ function switchNavTab(tabName,index,options={}){
  for(const [i,tab] of tabs.entries())tab.classList.toggle('active',i===index);
  switchTab(tabName,state.system,options);
 }
-// 返回顺序与用户直觉一致：先关最上层弹层 → 再回上一个标签 → 最后回本命盘根页；
-// 都没有可退内容时返回 false，原生不消费手势（避免误退出 App）。
+// 返回顺序与用户直觉一致：先关最上层弹层 → 再退出当前排盘体系回本命盘根页
+// → 最后回上一个标签；都没有可退内容时返回 false，原生不消费手势（避免误退出 App）。
+// 体系切换（八字/西占/择日…）不入标签栈：它们是排盘页内部层级，先退本级更符合预期。
 function nativeBack(){
  const dialogs=[...document.querySelectorAll('dialog[open]')];
  if(dialogs.length){close(dialogs.at(-1));return true;}
+ if(state.tab==='chart'&&state.system!=='ziwei'){switchTab('chart','ziwei',{record:false});return true;}
  if(navStack.length){
   const previous=navStack.pop();
   switchNavTab(previous,NAV_TABS.indexOf(previous),{record:false});
   return true;
  }
- if(state.tab==='chart'&&state.system!=='ziwei'){switchTab('chart','ziwei',{record:false});return true;}
  return false;
 }
 // WKWebView 通过 evaluateJavaScript 同步取返回值，决定手势是否消费掉。

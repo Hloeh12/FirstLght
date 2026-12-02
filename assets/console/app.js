@@ -104,7 +104,15 @@ function sheet(id,title,body){
 // v0.41.0 跳动修复：体系切换条只滚自身 scrollLeft，绝不用 scrollIntoView——
 // scrollIntoView 会连带滚动所有祖先滚动容器（含 #mainScrollView / dialog），
 // 与紧邻的 scrollTo(0,0) 相互打架，正是「输出排盘时界面跳动」的主因。
-function switchTab(tab,system=state.system){
+// 单页应用没有 navigation history，自建一层标签栈给原生左缘返回手势用。
+// 只在标签真正变化时入栈，back 自身（record:false）不入栈，避免来回弹跳。
+const navStack=[];
+function switchTab(tab,system=state.system,options={}){
+ const from=state.tab;
+ if(options.record!==false&&from&&from!==tab){
+  navStack.push(from);
+  if(navStack.length>16)navStack.shift();
+ }
  if(!['chart','insights'].includes(tab))restoreInstant();
  for(const d of document.querySelectorAll('dialog'))close(d);
  state.tab=tab;state.system=system;
@@ -114,12 +122,28 @@ function switchTab(tab,system=state.system){
  const screenEl=$('#screen');
  if(screenEl){screenEl.classList.remove('fl-swap');void screenEl.offsetWidth;screenEl.classList.add('fl-swap');}
 }
-function switchNavTab(tabName,index){
- if(!['cases','chart','period','insights','me'].includes(tabName))return;
+const NAV_TABS=['cases','chart','period','insights','me'];
+function switchNavTab(tabName,index,options={}){
+ if(!NAV_TABS.includes(tabName))return;
  const tabs=[...document.querySelectorAll('#bottomNav .nav-tab-item')];
  for(const [i,tab] of tabs.entries())tab.classList.toggle('active',i===index);
- switchTab(tabName);
+ switchTab(tabName,state.system,options);
 }
+// 返回顺序与用户直觉一致：先关最上层弹层 → 再回上一个标签 → 最后回本命盘根页；
+// 都没有可退内容时返回 false，原生不消费手势（避免误退出 App）。
+function nativeBack(){
+ const dialogs=[...document.querySelectorAll('dialog[open]')];
+ if(dialogs.length){close(dialogs.at(-1));return true;}
+ if(navStack.length){
+  const previous=navStack.pop();
+  switchNavTab(previous,NAV_TABS.indexOf(previous),{record:false});
+  return true;
+ }
+ if(state.tab==='chart'&&state.system!=='ziwei'){switchTab('chart','ziwei',{record:false});return true;}
+ return false;
+}
+// WKWebView 通过 evaluateJavaScript 同步取返回值，决定手势是否消费掉。
+window.__FL_NATIVE_BACK__=nativeBack;
 function notifyNativeChrome(){
  const title=$('#pageTitle')?.textContent?.trim()||'星谕';
  window.webkit?.messageHandlers?.nativeChromeState?.postMessage({
@@ -2188,7 +2212,7 @@ window.addEventListener('firstlight:nativeNavigate',event=>{
  if(detail.action==='settings'){configPanel();return;}
  if(detail.panel==='modules'){modulePanel();return;}
  if(detail.system){switchTab('chart',detail.system);return;}
- if(detail.tab){const tabs=['cases','chart','period','insights','me'];switchNavTab(detail.tab,tabs.indexOf(detail.tab));}
+ if(detail.tab){switchNavTab(detail.tab,NAV_TABS.indexOf(detail.tab));}
 });
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){const dialogs=[...document.querySelectorAll('dialog[open]')];if(dialogs.length)close(dialogs.at(-1));}

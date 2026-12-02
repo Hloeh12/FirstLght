@@ -33,4 +33,33 @@ test('native chrome state mirrors the active tab and accepts native navigation',
  assert(moduleSheet?.hasAttribute('open'),'native panel action must open the full module sheet');
  assert.match(moduleSheet.textContent,/出生时间校正/);
  assert.equal(messages.at(-1)?.modal,true,'native tab bar must be told to hide while a web sheet is open');
+ // 左缘返回手势：第一优先关掉最上层弹层（jsdom 未实现 dialog.close，
+ // 这里只断言层数减少，真实关闭顺序由 Chromium/WebKit 冒烟覆盖）。
+ assert.equal(typeof dom.window.__FL_NATIVE_BACK__,'function','native back entry must be exposed to the shell');
+ const openBefore=dom.window.document.querySelectorAll('dialog[open]').length;
+ assert(openBefore>0,'a sheet must be open before testing back');
+ assert.equal(dom.window.__FL_NATIVE_BACK__(),true,'back must consume the gesture when a sheet is open');
+ assert(dom.window.document.querySelectorAll('dialog[open]').length<openBefore,'back must close one sheet layer');
+ for(const dialog of dom.window.document.querySelectorAll('dialog[open]'))dialog.removeAttribute('open');
+ // 第二优先回上一个标签；返回动作本身不得再入栈，否则会来回弹跳。
+ dom.window.dispatchEvent(new dom.window.CustomEvent('firstlight:nativeNavigate',{detail:{tab:'me'}}));
+ const activeTab=()=>dom.window.document.querySelector('#bottomNav .nav-tab-item.active')?.dataset.tab;
+ assert.equal(activeTab(),'me');
+ for(let i=0;i<4&&activeTab()==='me';i++)assert.equal(dom.window.__FL_NATIVE_BACK__(),true);
+ assert.equal(activeTab(),'chart','back must return to the previous tab');
+ // 退到根页后必须停手，不能把左缘手势吃成「退出 App」。
+ for(let i=0;i<8&&dom.window.__FL_NATIVE_BACK__();i++);
+ assert.equal(dom.window.__FL_NATIVE_BACK__(),false,'back must stop at the chart root');
+});
+
+test('native chrome sheets stay clear of the native navigation bar', () => {
+ const css=readFileSync('assets/console/liquid-violet.css','utf8');
+ const sheet=css.match(/html\[data-native-chrome="true"\] dialog\.sheet:not\(#inputSheet\)\{([\s\S]*?)\}/);
+ assert(sheet,'full-screen sheets must get a native-chrome inset rule');
+ assert.match(sheet[1],/padding-top:calc\(var\(--native-top/,'sheet top padding must follow the measured native bar height');
+ assert.doesNotMatch(sheet[1],/env\(safe-area-inset-top/,'WKWebView reports 0 for env(safe-area-inset-top)');
+ assert.match(css,/html\[data-native-chrome="true"\] #caseDrawer\{[\s\S]*?padding-top:calc\(var\(--native-top/);
+ const swift=readFileSync('ios-src/AppDelegate.swift','utf8');
+ assert.match(swift,/UIScreenEdgePanGestureRecognizer/,'shell must own a left-edge back gesture');
+ assert.match(swift,/func triggerNativeBack/,'shell must delegate back to the web layer');
 });

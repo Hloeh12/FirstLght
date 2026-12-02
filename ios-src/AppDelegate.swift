@@ -25,6 +25,13 @@ private final class NativeChromeViewController: UIViewController, UITabBarDelega
     private let navigationBar = UINavigationBar()
     private let tabBar = UITabBar()
     private var isDark = false
+    // 单页 WebView 没有 UIKit 的返回栈，系统左缘返回手势不会触发。
+    // 自己接一层屏幕左缘拖拽，交给网页决定退什么（关弹层 / 回上一个标签）。
+    private lazy var backSwipe: UIScreenEdgePanGestureRecognizer = {
+        let gesture = UIScreenEdgePanGestureRecognizer(target: self, action: #selector(handleBackSwipe(_:)))
+        gesture.edges = .left
+        return gesture
+    }()
     private let tabs = [
         ("cases", "案例", "tray.full"),
         ("chart", "排盘", "square.grid.2x2"),
@@ -62,6 +69,7 @@ private final class NativeChromeViewController: UIViewController, UITabBarDelega
             tabBar.heightAnchor.constraint(equalToConstant: 64)
         ])
         webController.chromeStateHandler = { [weak self] state in self?.applyChromeState(state) }
+        view.addGestureRecognizer(backSwipe)
     }
 
     override func viewDidLayoutSubviews() {
@@ -73,10 +81,19 @@ private final class NativeChromeViewController: UIViewController, UITabBarDelega
         webController.setNativeChromeInsets(top: top, bottom: bottom)
     }
 
+    /// 品牌紫。系统默认 tint 是蓝色，会在 Liquid Glass 下给导航栏/标签栏
+    /// 和滚动边缘染出一道蓝线，与全局紫色调冲突。
+    private static func brandTint(dark: Bool) -> UIColor {
+        dark ? UIColor(red: 0.80, green: 0.70, blue: 0.96, alpha: 1)
+             : UIColor(red: 0.42, green: 0.25, blue: 0.72, alpha: 1)
+    }
+
     private func configureNavigation() {
         navigationBar.translatesAutoresizingMaskIntoConstraints = false
         // 不设置 UINavigationBarAppearance / backgroundColor：iOS 26 的 Liquid Glass
         // 是系统默认材质，任何自定义 bar appearance 都会把玻璃换成不透明材质。
+        // tintColor 只染色不改材质，用来把系统蓝换成品牌紫。
+        navigationBar.tintColor = Self.brandTint(dark: false)
         let item = UINavigationItem(title: "星谕")
         item.leftBarButtonItem = UIBarButtonItem(image: UIImage(systemName: "square.grid.2x2"), style: .plain, target: self, action: #selector(showModules))
         item.rightBarButtonItem = UIBarButtonItem(image: UIImage(systemName: "slider.horizontal.3"), style: .plain, target: self, action: #selector(openSettings))
@@ -89,6 +106,7 @@ private final class NativeChromeViewController: UIViewController, UITabBarDelega
         tabBar.delegate = self
         tabBar.items = tabs.map { UITabBarItem(title: $0.1, image: UIImage(systemName: $0.2), tag: 0) }
         tabBar.selectedItem = tabBar.items?[1]
+        tabBar.tintColor = Self.brandTint(dark: false)
         // 同样不设置 UITabBarAppearance：iOS 26 默认就是 Liquid Glass 标签栏。
         view.addSubview(tabBar)
     }
@@ -99,6 +117,28 @@ private final class NativeChromeViewController: UIViewController, UITabBarDelega
     }
 
     @objc private func openSettings() { webController.performNativeAction(["action": "settings"]) }
+
+    // 左缘拖拽：跟手给一点位移反馈，松手后由网页决定是否消费这次返回。
+    @objc private func handleBackSwipe(_ gesture: UIScreenEdgePanGestureRecognizer) {
+        let translation = max(0, gesture.translation(in: view).x)
+        switch gesture.state {
+        case .changed:
+            webController.view.transform = CGAffineTransform(
+                translationX: min(translation * 0.28, 64), y: 0)
+        case .ended, .cancelled, .failed:
+            let shouldGoBack = translation > 64 || gesture.velocity(in: view).x > 520
+            if shouldGoBack {
+                webController.triggerNativeBack { handled in
+                    if handled { UIImpactFeedbackGenerator(style: .soft).impactOccurred() }
+                }
+            }
+            UIView.animate(withDuration: 0.22, delay: 0, options: [.curveEaseOut]) {
+                self.webController.view.transform = .identity
+            }
+        default:
+            break
+        }
+    }
 
     @objc private func showModules() {
         let controller = ModuleSheetController { [weak self] destination in
@@ -125,6 +165,8 @@ private final class NativeChromeViewController: UIViewController, UITabBarDelega
             overrideUserInterfaceStyle = style
             navigationBar.overrideUserInterfaceStyle = style
             tabBar.overrideUserInterfaceStyle = style
+            navigationBar.tintColor = Self.brandTint(dark: dark)
+            tabBar.tintColor = Self.brandTint(dark: dark)
             setNeedsStatusBarAppearanceUpdate()
         }
         navigationBar.topItem?.title = state["title"] as? String ?? "星谕"
@@ -243,6 +285,16 @@ class WebViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, W
         nativeTopInset = top
         nativeBottomInset = bottom
         applyNativeChromeInsets()
+    }
+
+    /// 把返回手势交给网页执行：网页按「关弹层 → 回上一标签 → 回本命盘」的顺序处理，
+    /// 返回 false 表示已到根页，原生不消费这次手势，避免误退出。
+    func triggerNativeBack(completion: @escaping (Bool) -> Void) {
+        guard webView != nil else { completion(false); return }
+        webView.evaluateJavaScript("window.__FL_NATIVE_BACK__?window.__FL_NATIVE_BACK__():false") { value, _ in
+            if let number = value as? NSNumber { completion(number.boolValue) }
+            else { completion((value as? Bool) ?? false) }
+        }
     }
 
     private func applyNativeChromeInsets() {

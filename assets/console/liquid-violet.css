@@ -1353,6 +1353,27 @@ html[data-native-chrome="true"] dialog.liquid-glass{
  backdrop-filter:blur(18px) saturate(140%)!important;
  -webkit-backdrop-filter:blur(18px) saturate(140%)!important;
 }
+/* 全屏弹层必须让开原生导航栏。
+   liquid.css 把除 #inputSheet 外的 sheet 改成了 inset:0 全屏，padding 只按
+   env(safe-area-inset-top) 算；WKWebView 里该值常读成 0，弹层标题就顶到原生
+   导航栏的模块按钮底下，看起来像"按钮压住了标题"。这里改用原生实测的
+   --native-top，底部再兜一个最小安全区，避免最后一行贴到 Home 指示条。 */
+html[data-native-chrome="true"] dialog.sheet:not(#inputSheet){
+ padding-top:calc(var(--native-top,96px) + 12px)!important;
+ padding-bottom:calc(max(env(safe-area-inset-bottom,0px),22px) + 10px)!important;
+}
+html[data-native-chrome="true"] #caseDrawer{
+ padding-top:calc(var(--native-top,96px) + 10px)!important;
+ padding-bottom:calc(max(env(safe-area-inset-bottom,0px),22px) + 10px)!important;
+}
+/* 报告页是独立的 ID 级几何（top:env(safe-area-inset-top) + 100dvh 高度），
+   在同级选择器上改成从原生导航栏下沿开始，否则整个顶栏会被导航栏盖住。 */
+html[data-native-chrome="true"] dialog#reportSheet.report-sheet{
+ top:var(--native-top,96px)!important;
+ height:calc(100dvh - var(--native-top,96px))!important;
+ max-height:calc(100dvh - var(--native-top,96px))!important;
+ border-radius:0!important;
+}
 
 /* 空案例库不再只留一句「没有案例」和大片空白：给出新建与三个示例入口，
    示例与手建案例同构，载入后可直接排盘、编辑或删除。 */

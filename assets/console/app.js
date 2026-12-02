@@ -271,7 +271,8 @@ function renderCases(){
  const host=$('[data-case-list]',root);
  list.sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned));
  const demoButtons=DEMO_CASES.map(c=>`<button type="button" class="fr-demo-item" data-demo-load="${esc(c.key)}"><b>${esc(c.name)}</b><small>${esc(c.note)}</small></button>`).join('');
- host.innerHTML=list.map(caseCard).join('')||`<div class="case-empty">
+ const noCases=!state.cases.length;
+ const emptyOnboarding=`<div class="case-empty">
   <article class="card liquid-glass case-empty-card">
    <p class="kicker">START HERE</p>
    <h2>还没有案例</h2>
@@ -282,6 +283,9 @@ function renderCases(){
    <div class="fr-demo">${demoButtons}</div>
   </article>
  </div>`;
+ // 只有「一条案例都没有」才展示引导与示例；已有案例但搜索/筛选无结果时，
+ // 仍然要给「换个关键词」的具体提示，不能把用户当成新用户。
+ host.innerHTML=list.map(caseCard).join('')||(noCases?emptyOnboarding:'<p class="empty">没有匹配的案例。换个关键词，或点「全部」清除筛选。</p>');
  host.animate?.([{opacity:.7},{opacity:1}],{duration:180,easing:'ease-out'});
  host.onclick=e=>{
   if(host.dataset.longPress==='true'){delete host.dataset.longPress;return;}

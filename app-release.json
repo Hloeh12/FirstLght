@@ -1,8 +1,19 @@
 {
   "name": "星谕 FirstLight",
-  "version": "1.13.0",
-  "build": 234,
+  "version": "1.13.1",
+  "build": 235,
   "releases": [
+    {
+      "version": "1.13.1",
+      "build": 235,
+      "revision": "local",
+      "at": "2026-12-02T02:24:08.099Z",
+      "items": [
+        "CI 改用 macos-26 + Xcode 26 / iOS 26 SDK：此前的 macos-15 镜像固定 Xcode 16.4，原生 UINavigationBar / UITabBar / UISheetPresentationController 只能回退 UIKit Material。换 runner 后产出的 IPA 才真正启用原生 Liquid Glass。",
+        "工程与网页逻辑不变：五个 Tab、原生模块 Sheet、「全部功能」回退、nativeChromeState 的 tab/title/dark 同步沿用 v1.13.0；仅构建环境升级。",
+        "验证仍以 Xcode 26 的 xcodebuild 日志、IPA 包内 Info.plist 版本与原生壳符号为准；Liquid Glass 的实际观感需在 iOS 26 设备/模拟器确认。"
+      ]
+    },
     {
       "version": "1.13.0",
       "build": 234,

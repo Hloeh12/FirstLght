@@ -9,7 +9,10 @@ permissions:
   contents: write
 jobs:
   build:
-    runs-on: macos-15
+    # iOS 26 的 Liquid Glass 由 UIKit 在「Xcode 26 / iOS 26 SDK」构建时启用。
+    # macos-15 镜像默认仍是 Xcode 16.4，只能得到 UIKit Material 回退；
+    # macos-26 镜像自带 Xcode 26，才能产出真正的原生玻璃材质。
+    runs-on: macos-26
     steps:
       - uses: actions/checkout@v4
         with:

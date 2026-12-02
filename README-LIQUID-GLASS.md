@@ -21,8 +21,7 @@
 Liquid Glass 是 iOS 26 / Xcode 26 SDK 的 UIKit 外观。用 Xcode 26 构建并在 iOS 26
 设备或模拟器运行时，`UINavigationBar`、`UITabBar` 与 `UISheetPresentationController`
 自动采用该材质；用旧 SDK 构建时自动回退为标准 UIKit Material，布局与交互不变。
-本仓库 CI 的 macOS runner 若未安装 Xcode 26，产出的 IPA 是回退外观，需要在本地
-用 Xcode 26 重新构建才能看到原生 Liquid Glass。
+本仓库 CI 已改用 `macos-26` runner，产出的是 Xcode 26 构建的原生玻璃材质。
 
 ## 验证
 

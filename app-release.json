@@ -1,8 +1,20 @@
 {
   "name": "星谕 FirstLight",
-  "version": "1.13.3",
-  "build": 237,
+  "version": "1.14.0",
+  "build": 238,
   "releases": [
+    {
+      "version": "1.14.0",
+      "build": 238,
+      "revision": "local",
+      "at": "2026-12-02T03:37:03.747Z",
+      "items": [
+        "底部标签栏液态玻璃修复：此前 WebView 被夹在导航栏与标签栏之间，两条 bar 后面只有纯色 systemBackground，玻璃没有内容可折射，看起来就是白色不透明条；现在 WebView 铺满全屏、bar 浮在内容之上。",
+        "移除 UINavigationBarAppearance / UITabBarAppearance 的 configureWithDefaultBackground：iOS 26 的 Liquid Glass 是系统默认材质，自定义 bar appearance 会把玻璃换成不透明材质；现在交给系统默认外观。",
+        "网页内容按 44px 导航栏 + 58px 标签栏 + 安全区留出可读内边距，滚动时内容从 bar 下方穿过，玻璃的折射/模糊才可见。",
+        "空案例库引导卡与示例入口保留；原生模块 Sheet、五 Tab、深色同步不变。"
+      ]
+    },
     {
       "version": "1.13.3",
       "build": 237,

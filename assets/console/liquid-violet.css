@@ -1336,7 +1336,11 @@ body.dark #screen .pair-main-tabs button[aria-selected=true]{
 html[data-native-chrome="true"] #appTopBar,
 html[data-native-chrome="true"] #bottomNav,
 html[data-native-chrome="true"] #chartSystemSwitch{display:none!important}
-html[data-native-chrome="true"] #mainScrollView{top:0!important;bottom:0!important;padding-top:0!important}
+html[data-native-chrome="true"] #mainScrollView{
+ top:0!important;bottom:0!important;
+ padding-top:calc(44px + env(safe-area-inset-top,0px))!important;
+ padding-bottom:calc(58px + env(safe-area-inset-bottom,0px))!important;
+}
 html[data-native-chrome="true"] .bottom-spacer{height:28px!important;min-height:28px!important}
 html[data-native-chrome="true"] #screen .card,
 html[data-native-chrome="true"] #screen article.card,

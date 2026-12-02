@@ -40,16 +40,21 @@ private final class NativeChromeViewController: UIViewController, UITabBarDelega
         configureTabBar()
         addChild(webController)
         webController.view.translatesAutoresizingMaskIntoConstraints = false
-        view.insertSubview(webController.view, belowSubview: navigationBar)
+        // 内容必须铺到导航栏和标签栏下面，玻璃才有东西可折射。
+        // 之前 WebView 夹在两条 bar 之间，bar 后面只有纯色 systemBackground，
+        // 即使系统给了 Liquid Glass，看起来也还是一块不透明白条。
+        view.insertSubview(webController.view, at: 0)
         webController.didMove(toParent: self)
+        view.bringSubviewToFront(navigationBar)
+        view.bringSubviewToFront(tabBar)
         NSLayoutConstraint.activate([
             navigationBar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
             navigationBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             navigationBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            webController.view.topAnchor.constraint(equalTo: navigationBar.bottomAnchor),
+            webController.view.topAnchor.constraint(equalTo: view.topAnchor),
             webController.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             webController.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            webController.view.bottomAnchor.constraint(equalTo: tabBar.topAnchor),
+            webController.view.bottomAnchor.constraint(equalTo: view.bottomAnchor),
             tabBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             tabBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             tabBar.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
@@ -60,11 +65,8 @@ private final class NativeChromeViewController: UIViewController, UITabBarDelega
 
     private func configureNavigation() {
         navigationBar.translatesAutoresizingMaskIntoConstraints = false
-        let appearance = UINavigationBarAppearance()
-        appearance.configureWithDefaultBackground()
-        navigationBar.standardAppearance = appearance
-        navigationBar.scrollEdgeAppearance = appearance
-        navigationBar.compactAppearance = appearance
+        // 不设置 UINavigationBarAppearance / backgroundColor：iOS 26 的 Liquid Glass
+        // 是系统默认材质，任何自定义 bar appearance 都会把玻璃换成不透明材质。
         let item = UINavigationItem(title: "星谕")
         item.leftBarButtonItem = UIBarButtonItem(image: UIImage(systemName: "square.grid.2x2"), style: .plain, target: self, action: #selector(showModules))
         item.rightBarButtonItem = UIBarButtonItem(image: UIImage(systemName: "slider.horizontal.3"), style: .plain, target: self, action: #selector(openSettings))
@@ -77,10 +79,7 @@ private final class NativeChromeViewController: UIViewController, UITabBarDelega
         tabBar.delegate = self
         tabBar.items = tabs.map { UITabBarItem(title: $0.1, image: UIImage(systemName: $0.2), tag: 0) }
         tabBar.selectedItem = tabBar.items?[1]
-        let appearance = UITabBarAppearance()
-        appearance.configureWithDefaultBackground()
-        tabBar.standardAppearance = appearance
-        tabBar.scrollEdgeAppearance = appearance
+        // 同样不设置 UITabBarAppearance：iOS 26 默认就是 Liquid Glass 标签栏。
         view.addSubview(tabBar)
     }
 

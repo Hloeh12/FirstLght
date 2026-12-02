@@ -1328,3 +1328,24 @@ body.dark #screen .pair-main-tabs button[aria-selected=true]{
   background:linear-gradient(135deg,#9a7bea,#7c5cd6)!important;
   color:#fff!important;
 }
+
+/* ===== v1.13.0 原生 Liquid Glass 外壳 =====
+   iOS 26 的 UINavigationBar / UITabBar / UISheetPresentationController 负责材质；
+   网页隐藏自己那套顶栏、底栏与模块轨，只保留内容层。浏览器与测试环境没有
+   data-native-chrome，继续使用原有网页导航作为后备。 */
+html[data-native-chrome="true"] #appTopBar,
+html[data-native-chrome="true"] #bottomNav,
+html[data-native-chrome="true"] #chartSystemSwitch{display:none!important}
+html[data-native-chrome="true"] #mainScrollView{top:0!important;bottom:0!important;padding-top:0!important}
+html[data-native-chrome="true"] .bottom-spacer{height:28px!important;min-height:28px!important}
+html[data-native-chrome="true"] #screen .card,
+html[data-native-chrome="true"] #screen article.card,
+html[data-native-chrome="true"] #screen section.card{
+ backdrop-filter:none!important;
+ -webkit-backdrop-filter:none!important;
+ box-shadow:0 10px 28px -22px rgba(53,35,87,.28)!important;
+}
+html[data-native-chrome="true"] dialog.liquid-glass{
+ backdrop-filter:blur(18px) saturate(140%)!important;
+ -webkit-backdrop-filter:blur(18px) saturate(140%)!important;
+}

@@ -12,11 +12,177 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
     ) -> Bool {
         window = UIWindow(frame: UIScreen.main.bounds)
-        let vc = WebViewController()
+        let vc = NativeChromeViewController()
         window?.rootViewController = vc
-        UNUserNotificationCenter.current().delegate = vc
+        UNUserNotificationCenter.current().delegate = vc.webController
         window?.makeKeyAndVisible()
         return true
+    }
+}
+
+private final class NativeChromeViewController: UIViewController, UITabBarDelegate {
+    let webController = WebViewController()
+    private let navigationBar = UINavigationBar()
+    private let tabBar = UITabBar()
+    private var isDark = false
+    private let tabs = [
+        ("cases", "案例", "tray.full"),
+        ("chart", "排盘", "square.grid.2x2"),
+        ("period", "时点", "clock"),
+        ("insights", "洞见", "eye"),
+        ("me", "我", "person")
+    ]
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = .systemBackground
+        configureNavigation()
+        configureTabBar()
+        addChild(webController)
+        webController.view.translatesAutoresizingMaskIntoConstraints = false
+        view.insertSubview(webController.view, belowSubview: navigationBar)
+        webController.didMove(toParent: self)
+        NSLayoutConstraint.activate([
+            navigationBar.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            navigationBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            navigationBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            webController.view.topAnchor.constraint(equalTo: navigationBar.bottomAnchor),
+            webController.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            webController.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            webController.view.bottomAnchor.constraint(equalTo: tabBar.topAnchor),
+            tabBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            tabBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            tabBar.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
+            tabBar.heightAnchor.constraint(equalToConstant: 58)
+        ])
+        webController.chromeStateHandler = { [weak self] state in self?.applyChromeState(state) }
+    }
+
+    private func configureNavigation() {
+        navigationBar.translatesAutoresizingMaskIntoConstraints = false
+        let appearance = UINavigationBarAppearance()
+        appearance.configureWithDefaultBackground()
+        navigationBar.standardAppearance = appearance
+        navigationBar.scrollEdgeAppearance = appearance
+        navigationBar.compactAppearance = appearance
+        let item = UINavigationItem(title: "星谕")
+        item.leftBarButtonItem = UIBarButtonItem(image: UIImage(systemName: "square.grid.2x2"), style: .plain, target: self, action: #selector(showModules))
+        item.rightBarButtonItem = UIBarButtonItem(image: UIImage(systemName: "slider.horizontal.3"), style: .plain, target: self, action: #selector(openSettings))
+        navigationBar.setItems([item], animated: false)
+        view.addSubview(navigationBar)
+    }
+
+    private func configureTabBar() {
+        tabBar.translatesAutoresizingMaskIntoConstraints = false
+        tabBar.delegate = self
+        tabBar.items = tabs.map { UITabBarItem(title: $0.1, image: UIImage(systemName: $0.2), tag: 0) }
+        tabBar.selectedItem = tabBar.items?[1]
+        let appearance = UITabBarAppearance()
+        appearance.configureWithDefaultBackground()
+        tabBar.standardAppearance = appearance
+        tabBar.scrollEdgeAppearance = appearance
+        view.addSubview(tabBar)
+    }
+
+    func tabBar(_ tabBar: UITabBar, didSelect item: UITabBarItem) {
+        guard let index = tabBar.items?.firstIndex(of: item), tabs.indices.contains(index) else { return }
+        webController.performNativeAction(["tab": tabs[index].0])
+    }
+
+    @objc private func openSettings() { webController.performNativeAction(["action": "settings"]) }
+
+    @objc private func showModules() {
+        let controller = ModuleSheetController { [weak self] destination in
+            self?.webController.performNativeAction(destination)
+        }
+        let navigation = UINavigationController(rootViewController: controller)
+        navigation.overrideUserInterfaceStyle = isDark ? .dark : .light
+        navigation.modalPresentationStyle = .pageSheet
+        if let sheet = navigation.sheetPresentationController {
+            sheet.detents = [.medium(), .large()]
+            sheet.prefersGrabberVisible = true
+            sheet.preferredCornerRadius = 28
+        }
+        present(navigation, animated: true)
+    }
+
+    private func applyChromeState(_ state: [String: Any]) {
+        // 网页里的 xy:appearance 可以独立于系统设置；UIKit 外壳必须跟着一起切，
+        // 否则深色网页夹在浅色导航栏/标签栏之间，Liquid Glass 也会是浅色材质。
+        let dark = state["dark"] as? Bool ?? false
+        if dark != isDark {
+            isDark = dark
+            let style: UIUserInterfaceStyle = dark ? .dark : .light
+            overrideUserInterfaceStyle = style
+            navigationBar.overrideUserInterfaceStyle = style
+            tabBar.overrideUserInterfaceStyle = style
+            setNeedsStatusBarAppearanceUpdate()
+        }
+        navigationBar.topItem?.title = state["title"] as? String ?? "星谕"
+        guard let tab = state["tab"] as? String, let index = tabs.firstIndex(where: { $0.0 == tab }) else { return }
+        tabBar.selectedItem = tabBar.items?[index]
+    }
+}
+
+private final class ModuleSheetController: UITableViewController {
+    private struct Destination { let title: String; let subtitle: String; let action: [String: String] }
+    private let sections: [(String, [Destination])] = [
+        ("排盘体系", [
+            Destination(title: "四柱八字", subtitle: "格局、运程与用神", action: ["system": "bazi"]),
+            Destination(title: "紫微斗数", subtitle: "十二宫与四化", action: ["system": "ziwei"]),
+            Destination(title: "西洋占星", subtitle: "本命盘与行运", action: ["system": "west"]),
+            Destination(title: "印度占星", subtitle: "分盘与大运", action: ["system": "vedic"])
+        ]),
+        ("传统工具", [
+            Destination(title: "万年历择日", subtitle: "日期与时辰参考", action: ["system": "calendar"]),
+            Destination(title: "七政四余", subtitle: "传统星命", action: ["system": "qizheng"]),
+            Destination(title: "易经推命", subtitle: "卦象分析", action: ["system": "yijing"]),
+            Destination(title: "六爻纳甲", subtitle: "起卦与解读", action: ["system": "liuyao"])
+        ]),
+        ("分析与资料", [
+            Destination(title: "双人合盘", subtitle: "关系与共振", action: ["system": "synastry"]),
+            Destination(title: "案例库", subtitle: "管理出生资料", action: ["tab": "cases"]),
+            Destination(title: "时点", subtitle: "阶段与时间窗口", action: ["tab": "period"]),
+            Destination(title: "洞见", subtitle: "查看深度解读", action: ["tab": "insights"]),
+            // 原生 Sheet 只列高频入口；完整模块面板仍由网页提供，
+            // 否则出生资料、校正、多人对照、报告、分享与诊断会失去入口。
+            Destination(title: "全部功能", subtitle: "出生资料、校正、报告与诊断", action: ["panel": "modules"])
+        ])
+    ]
+    private let onSelect: ([String: String]) -> Void
+
+    init(onSelect: @escaping ([String: String]) -> Void) {
+        self.onSelect = onSelect
+        super.init(style: .insetGrouped)
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        title = "模块"
+        tableView.register(UITableViewCell.self, forCellReuseIdentifier: "module")
+    }
+
+    override func numberOfSections(in tableView: UITableView) -> Int { sections.count }
+    override func tableView(_ tableView: UITableView, numberOfRowsInSection section: Int) -> Int { sections[section].1.count }
+    override func tableView(_ tableView: UITableView, titleForHeaderInSection section: Int) -> String? { sections[section].0 }
+
+    override func tableView(_ tableView: UITableView, cellForRowAt indexPath: IndexPath) -> UITableViewCell {
+        let cell = tableView.dequeueReusableCell(withIdentifier: "module", for: indexPath)
+        let destination = sections[indexPath.section].1[indexPath.row]
+        var content = UIListContentConfiguration.subtitleCell()
+        content.text = destination.title
+        content.secondaryText = destination.subtitle
+        content.image = UIImage(systemName: "sparkles")
+        cell.contentConfiguration = content
+        cell.accessoryType = .disclosureIndicator
+        return cell
+    }
+
+    override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
+        onSelect(sections[indexPath.section].1[indexPath.row].action)
+        dismiss(animated: true)
     }
 }
 
@@ -30,6 +196,7 @@ class WebViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, W
     private var didInitialLoad = false
     private var zoomGuard: Timer?
     private let appURL = URL(string: "firstlight://bundle/")!
+    var chromeStateHandler: (([String: Any]) -> Void)?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -81,6 +248,8 @@ class WebViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, W
         config.userContentController.add(self, name: "exportPdf")
         config.userContentController.add(self, name: "interactionHaptic")
         config.userContentController.add(self, name: "copyDiagnostics")
+        config.userContentController.add(self, name: "nativeChromeState")
+        config.userContentController.addUserScript(WKUserScript(source: "document.documentElement.dataset.nativeChrome='true';", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         config.preferences.javaScriptEnabled = true
         config.defaultWebpagePreferences.allowsContentJavaScript = true
 
@@ -322,6 +491,10 @@ class WebViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, W
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         guard message.frameInfo.isMainFrame, let url = message.frameInfo.request.url,
               url.scheme == appURL.scheme, url.host == appURL.host else { return }
+        if message.name == "nativeChromeState", let state = message.body as? [String: Any] {
+            chromeStateHandler?(state)
+            return
+        }
         if message.name == "copyDiagnostics", let log = message.body as? String, log.utf8.count <= 128_000 {
             UIPasteboard.general.setItems([["public.utf8-plain-text": log]], options: [.localOnly: true])
             return
@@ -378,6 +551,12 @@ class WebViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, W
             alert.addAction(UIAlertAction(title: "好", style: .default))
             present(alert, animated: true)
         }
+    }
+
+    func performNativeAction(_ action: [String: String]) {
+        guard let data = try? JSONSerialization.data(withJSONObject: action),
+              let payload = String(data: data, encoding: .utf8) else { return }
+        webView.evaluateJavaScript("window.dispatchEvent(new CustomEvent('firstlight:nativeNavigate',{detail:" + payload + "}));")
     }
 
     private func exportCaseBackup(_ json: String, name: String?) {

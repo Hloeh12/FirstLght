@@ -1,8 +1,21 @@
 {
   "name": "星谕 FirstLight",
-  "version": "1.12.1",
-  "build": 233,
+  "version": "1.13.0",
+  "build": 234,
   "releases": [
+    {
+      "version": "1.13.0",
+      "build": 234,
+      "revision": "local",
+      "at": "2026-12-02T01:47:24.738Z",
+      "items": [
+        "原生 Liquid Glass 外壳：iOS 端改为 UINavigationBar + UITabBar + UISheetPresentationController，模块选择使用原生 Sheet；iOS 26 / Xcode 26 SDK 构建时自动采用 Liquid Glass，旧 SDK 回退标准 UIKit Material。",
+        "网页只保留内容层：原生壳注入 data-native-chrome=true，CSS 隐藏网页顶栏、底栏与模块轨，移除内容卡片过量毛玻璃；浏览器与测试环境无此标记，继续使用原网页导航。",
+        "功能不缩水：原生模块 Sheet 末尾保留「全部功能」入口，回到完整网页模块面板；出生资料、出生时间校正、多人对照、深度报告、分享与诊断仍有入口。",
+        "主题同步：nativeChromeState 回传 tab/title/dark，原生导航栏、标签栏与 Sheet 跟随 body.dark 切换，不依赖系统外观；新增原生导航桥接测试。",
+        "新增 test/native-chrome.test.mjs，全量 496/496；Chromium 三视口与 WebKit 冒烟通过，原生壳注入后的网页布局实测无裁切。"
+      ]
+    },
     {
       "version": "1.12.1",
       "build": 233,

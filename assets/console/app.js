@@ -117,6 +117,14 @@ function switchNavTab(tabName,index){
  for(const [i,tab] of tabs.entries())tab.classList.toggle('active',i===index);
  switchTab(tabName);
 }
+function notifyNativeChrome(){
+ const title=$('#pageTitle')?.textContent?.trim()||'星谕';
+ window.webkit?.messageHandlers?.nativeChromeState?.postMessage({
+  tab:state.tab,
+  title,
+  dark:document.body.classList.contains('dark')
+ });
+}
 function persist(){
  save(CASES,state.cases);
  if(state.profile)save(ACTIVE,state.profile);
@@ -2064,6 +2072,7 @@ const ctx={state,root,render,request,tell,sheet,close,birthSheet,normalized,swit
 function render(){
  maybeShowOnboarding(ctx);
  profileTitle();
+ notifyNativeChrome();
  
  const chartClock=$('#chartBasisTime'),chartRow=$('#chartBasisRow'),chartToggle=$('#instantToggle');
  const showBasis=state.tab==='chart';
@@ -2149,6 +2158,15 @@ $('#appTopBar').addEventListener('click',e=>{
  window.triggerHaptic?.('light');
 });
 $('#bottomNav').onclick=e=>{const b=e.target.closest('[data-tab]');if(b)switchNavTab(b.dataset.tab,[...b.parentNode.querySelectorAll('[data-tab]')].indexOf(b));};
+// 原生 UINavigationBar / UITabBar / 模块 Sheet 只负责导航外壳；
+// 具体落点仍走网页同一套 switchTab / configPanel / modulePanel，避免维护第二套路由。
+window.addEventListener('firstlight:nativeNavigate',event=>{
+ const detail=event.detail||{};
+ if(detail.action==='settings'){configPanel();return;}
+ if(detail.panel==='modules'){modulePanel();return;}
+ if(detail.system){switchTab('chart',detail.system);return;}
+ if(detail.tab){const tabs=['cases','chart','period','insights','me'];switchNavTab(detail.tab,tabs.indexOf(detail.tab));}
+});
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){const dialogs=[...document.querySelectorAll('dialog[open]')];if(dialogs.length)close(dialogs.at(-1));}
 });

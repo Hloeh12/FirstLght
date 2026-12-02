@@ -58,9 +58,19 @@ private final class NativeChromeViewController: UIViewController, UITabBarDelega
             tabBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             tabBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             tabBar.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor),
-            tabBar.heightAnchor.constraint(equalToConstant: 58)
+            // iOS 26 的浮动标签栏比旧版 49pt 高；58 会把图标和文字压扁。
+            tabBar.heightAnchor.constraint(equalToConstant: 64)
         ])
         webController.chromeStateHandler = { [weak self] state in self?.applyChromeState(state) }
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        // 网页内容铺在 bar 下面，必须把两条 bar 的真实高度（含安全区）交给 CSS，
+        // 否则状态栏高度在 WKWebView 里可能读出 0，内容会钻到导航栏图标底下。
+        let top = navigationBar.frame.maxY
+        let bottom = tabBar.isHidden ? 0 : max(0, view.bounds.height - tabBar.frame.minY)
+        webController.setNativeChromeInsets(top: top, bottom: bottom)
     }
 
     private func configureNavigation() {
@@ -119,7 +129,11 @@ private final class NativeChromeViewController: UIViewController, UITabBarDelega
         }
         navigationBar.topItem?.title = state["title"] as? String ?? "星谕"
         // 网页 bottom sheet / 报告抽屉打开时收起标签栏，避免原生 Tab 压住表单。
-        tabBar.isHidden = state["modal"] as? Bool ?? false
+        let hideTab = state["modal"] as? Bool ?? false
+        if tabBar.isHidden != hideTab {
+            tabBar.isHidden = hideTab
+            view.setNeedsLayout()
+        }
         guard let tab = state["tab"] as? String, let index = tabs.firstIndex(where: { $0.0 == tab }) else { return }
         tabBar.selectedItem = tabBar.items?[index]
     }
@@ -182,8 +196,10 @@ private final class ModuleSheetController: UITableViewController {
     }
 
     override func tableView(_ tableView: UITableView, didSelectRowAt indexPath: IndexPath) {
-        onSelect(sections[indexPath.section].1[indexPath.row].action)
-        dismiss(animated: true)
+        let action = sections[indexPath.section].1[indexPath.row].action
+        // 先收起原生 Sheet，再打开网页弹层；否则网页 Sheet 会叠在原生 Sheet 后面，
+        // 出现「模块」标题残影，看起来像两个弹层卡在一起。
+        dismiss(animated: true) { [onSelect] in onSelect(action) }
     }
 }
 
@@ -198,6 +214,8 @@ class WebViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, W
     private var zoomGuard: Timer?
     private let appURL = URL(string: "firstlight://bundle/")!
     var chromeStateHandler: (([String: Any]) -> Void)?
+    private var nativeTopInset: CGFloat = 0
+    private var nativeBottomInset: CGFloat = 0
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -216,6 +234,25 @@ class WebViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, W
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
         loadIfNeeded()
+    }
+
+    // 原生 bar 的真实高度由父控制器算好；网页用它设置 CSS 变量，
+    // 避免依赖 WKWebView 里可能为 0 的 env(safe-area-inset-top)。
+    func setNativeChromeInsets(top: CGFloat, bottom: CGFloat) {
+        guard abs(top - nativeTopInset) > 0.5 || abs(bottom - nativeBottomInset) > 0.5 else { return }
+        nativeTopInset = top
+        nativeBottomInset = bottom
+        applyNativeChromeInsets()
+    }
+
+    private func applyNativeChromeInsets() {
+        guard didInitialLoad, webView != nil else { return }
+        let top = max(0, Int(nativeTopInset.rounded()))
+        let bottom = max(0, Int(nativeBottomInset.rounded()))
+        webView.evaluateJavaScript(
+            "document.documentElement.style.setProperty('--native-top','\(top)px');" +
+            "document.documentElement.style.setProperty('--native-bottom','\(bottom)px');"
+        )
     }
 
     private func loadIfNeeded() {
@@ -371,6 +408,7 @@ class WebViewController: UIViewController, WKNavigationDelegate, WKUIDelegate, W
             return
         }
         applyZoomLock()
+        applyNativeChromeInsets()
         // 把原生实际 frame 与两套缩放写进首屏快照，供诊断对比（确认加载时视口是否与屏幕一致、
         // zoomScale 是否被系统顶到非 1）。
         let w = Int(webView.bounds.width), h = Int(webView.bounds.height)

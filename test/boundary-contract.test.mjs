@@ -265,7 +265,12 @@ test('冷启动首屏：加载须等到 viewDidLayoutSubviews 拿到真实 frame
  assert.match(swift,/private func loadIfNeeded\(\)/,'须有「布局就绪后再加载」的守卫方法');
  assert.match(swift,/guard !didInitialLoad, webView\.bounds\.width > 0/,'须等 webView 有非零 frame 才加载且只加载一次');
  // viewDidLoad 里不得再直接 loadContent，必须走延迟守卫
- const vdl=swift.slice(swift.indexOf('override func viewDidLoad'),swift.indexOf('override func viewDidLayoutSubviews'));
+ // 文件里有 NativeChromeViewController 与 WebViewController 两个 viewDidLoad；
+ // 冷启动守卫属于 WebViewController，必须从它的类起点切片，不能抓第一个。
+ const webStart=swift.indexOf('class WebViewController');
+ const vdlStart=swift.indexOf('override func viewDidLoad',webStart);
+ const vdl=swift.slice(vdlStart,swift.indexOf('override func viewDidLayoutSubviews',vdlStart));
+ assert.ok(webStart>=0&&vdlStart>webStart,'找不到 WebViewController.viewDidLoad');
  assert.doesNotMatch(vdl,/viewDidLoad\(\)[\s\S]*?\n\s*loadContent\(\)/,'viewDidLoad 内不得直接 loadContent');
  assert.match(vdl,/loadIfNeeded\(\)/,'viewDidLoad 须通过 loadIfNeeded 延迟加载');
  // 首屏在正确 frame 渲染前隐藏，且 didFinish 后才显现，杜绝错误瞬态

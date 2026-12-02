@@ -1,8 +1,19 @@
 {
   "name": "星谕 FirstLight",
-  "version": "1.14.0",
-  "build": 238,
+  "version": "1.14.1",
+  "build": 239,
   "releases": [
+    {
+      "version": "1.14.1",
+      "build": 239,
+      "revision": "local",
+      "at": "2026-12-02T03:50:22.675Z",
+      "items": [
+        "网页弹层打开时收起原生标签栏：起盘工作台、配置、术语卡、报告等 bottom sheet / drawer 不再被底部 Tab 压住；关闭弹层后标签栏自动恢复。",
+        "nativeChromeState 增加 modal 字段，由 dialog[open] 状态驱动；open/close 都走同一套 syncModalState，不额外维护第二份弹层状态。",
+        "Liquid Glass 布局保持 v1.14.0：WebView 全屏、bar 浮在内容上方；新增弹层状态回归断言。"
+      ]
+    },
     {
       "version": "1.14.0",
       "build": 238,

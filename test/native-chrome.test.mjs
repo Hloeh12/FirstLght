@@ -16,6 +16,7 @@ test('native chrome state mirrors the active tab and accepts native navigation',
  dom.window.document.body.append(script);
  assert(messages.some(state=>state.tab==='chart'));
  assert.equal(typeof messages.at(-1)?.dark,'boolean','native chrome must receive explicit dark state');
+ assert.equal(typeof messages.at(-1)?.modal,'boolean','native chrome must receive explicit modal state');
  dom.window.dispatchEvent(new dom.window.CustomEvent('firstlight:nativeNavigate',{detail:{tab:'cases'}}));
  assert.equal(dom.window.document.querySelector('#bottomNav .nav-tab-item.active')?.dataset.tab,'cases');
  // 空案例库必须有新建与示例入口，不能只剩一句空提示和大片空白。
@@ -31,4 +32,5 @@ test('native chrome state mirrors the active tab and accepts native navigation',
  const moduleSheet=dom.window.document.querySelector('#moduleSheet');
  assert(moduleSheet?.hasAttribute('open'),'native panel action must open the full module sheet');
  assert.match(moduleSheet.textContent,/出生时间校正/);
+ assert.equal(messages.at(-1)?.modal,true,'native tab bar must be told to hide while a web sheet is open');
 });

@@ -71,6 +71,9 @@ function syncModalState(){
  const drawer=$('#caseDrawer');
  $('#mainScrollView').style.pointerEvents=drawer?.hasAttribute('open')?'none':'auto';
  document.body.classList.toggle('modal-open',Boolean(document.querySelector('dialog[open]')));
+ // 网页弹层打开时通知原生壳收起标签栏：否则底部 Tab 会压在
+ // 起盘/配置等 bottom sheet 的表单上，既挡内容又破坏 sheet 的边界。
+ notifyNativeChrome();
 }
 function close(dialog){
  if(!dialog.hasAttribute('open'))return;
@@ -122,7 +125,8 @@ function notifyNativeChrome(){
  window.webkit?.messageHandlers?.nativeChromeState?.postMessage({
   tab:state.tab,
   title,
-  dark:document.body.classList.contains('dark')
+  dark:document.body.classList.contains('dark'),
+  modal:Boolean(document.querySelector('dialog[open]'))
  });
 }
 function persist(){

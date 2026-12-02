@@ -118,6 +118,8 @@ private final class NativeChromeViewController: UIViewController, UITabBarDelega
             setNeedsStatusBarAppearanceUpdate()
         }
         navigationBar.topItem?.title = state["title"] as? String ?? "星谕"
+        // 网页 bottom sheet / 报告抽屉打开时收起标签栏，避免原生 Tab 压住表单。
+        tabBar.isHidden = state["modal"] as? Bool ?? false
         guard let tab = state["tab"] as? String, let index = tabs.firstIndex(where: { $0.0 == tab }) else { return }
         tabBar.selectedItem = tabBar.items?[index]
     }

@@ -221,6 +221,18 @@ function caseCard(c){
  <div class="case-actions">${btn('设为全局使用','class="primary" data-action="use"')}${btn(c.pinned?'取消置顶':'📌 置顶','data-action="pin"')}${btn('编辑','data-action="edit"')}${btn('删除','data-action="delete"')}</div>
  <div class="case-foot"><div class="chips">${summaryItems.map(([k,v])=>`<span class="chip">${k} · ${esc(v)}</span>`).join('')}</div>${btn('详情','class="case-detail" data-action="detail"')}</div></article>`;
 }
+async function loadDemoCase(key,button){
+ const demo=DEMO_CASES.find(c=>c.key===key);if(!demo)return;
+ const profile={id:'demo-'+demo.key+'-'+Date.now(),name:demo.name,fields:demo.fields,note:demo.note,demo:true};
+ if(button)button.disabled=true;
+ try{
+  const result=await request('/api/console/reading',{birth:normalized(profile)});
+  profile.summary=summary(result);
+  state.cases=[profile,...state.cases.filter(c=>c.id!==profile.id)];
+  tell('已载入示例案例：'+demo.name);
+  activate(profile,true);persist();render();
+ }catch(error){if(button)button.disabled=false;tell('示例排盘失败：'+(error.message||error));}
+}
 function renderCases(){
  if(!$('[data-case-list]',root))root.innerHTML=`<section class="cases-page" aria-labelledby="casesTitle"><header class="page-head"><div class="page-head-main"><p class="kicker">FIRST LIGHT · 案例</p><h1 id="casesTitle">案例</h1></div><div class="page-head-actions">${btn('＋','class="ghost-pill ghost-pill-sm" data-create aria-label="新建案例" title="新建案例"')}</div></header>
  <div class="case-search"><label><input id="caseSearch" class="liquid-glass" type="search" value="${esc(state.query)}" placeholder="搜索姓名、生辰、城市或标签" aria-label="搜索案例"></label>${btn('清除','data-clear-search aria-label="清除案例搜索"')}</div>
@@ -258,10 +270,24 @@ function renderCases(){
 
  const host=$('[data-case-list]',root);
  list.sort((a,b)=>Number(!!b.pinned)-Number(!!a.pinned));
- host.innerHTML=list.map(caseCard).join('')||'<p class="empty">这里还没有匹配的案例。</p>';
+ const demoButtons=DEMO_CASES.map(c=>`<button type="button" class="fr-demo-item" data-demo-load="${esc(c.key)}"><b>${esc(c.name)}</b><small>${esc(c.note)}</small></button>`).join('');
+ host.innerHTML=list.map(caseCard).join('')||`<div class="case-empty">
+  <article class="card liquid-glass case-empty-card">
+   <p class="kicker">START HERE</p>
+   <h2>还没有案例</h2>
+   <p class="case-empty-lead">搜索、分组与合盘都从第一个案例开始。先建自己的，也可以从示例一键载入；示例与手建案例同构，可编辑、可删除。</p>
+   <div class="case-empty-actions">${btn('＋ 新建第一个案例','class="primary" data-empty-create')}</div>
+   <h3>示例案例</h3>
+   <p class="thin">三个示范盘各演示一个易错时间口径：1988 夏令时首日凌晨、23 点后的晚子时、真太阳时大偏移。</p>
+   <div class="fr-demo">${demoButtons}</div>
+  </article>
+ </div>`;
  host.animate?.([{opacity:.7},{opacity:1}],{duration:180,easing:'ease-out'});
  host.onclick=e=>{
   if(host.dataset.longPress==='true'){delete host.dataset.longPress;return;}
+  if(e.target.closest('[data-empty-create]')){birthSheet(null);return;}
+  const demo=e.target.closest('[data-demo-load]');
+  if(demo){loadDemoCase(demo.dataset.demoLoad,demo);return;}
   const card=e.target.closest('[data-case]');
   if(!card)return;
   const c=state.cases.find(x=>x.id===card.dataset.case);
@@ -2106,18 +2132,7 @@ function render(){
     : firstRunHome();
    const retry=$('[data-retry]',root);if(retry)retry.onclick=()=>activate(state.profile);
    // 示例案例：与手建案例同构建档（可编辑可删除），成功后走正常排盘激活流程。
-   for(const b of root.querySelectorAll('[data-demo-load]'))b.onclick=async()=>{
-    const demo=DEMO_CASES.find(c=>c.key===b.dataset.demoLoad);if(!demo)return;
-    const profile={id:'demo-'+demo.key+'-'+Date.now(),name:demo.name,fields:demo.fields,note:demo.note,demo:true};
-    b.disabled=true;
-    try{
-     const result=await request('/api/console/reading',{birth:normalized(profile)});
-     profile.summary=summary(result);
-     state.cases=[profile,...state.cases.filter(c=>c.id!==profile.id)];
-     tell('已载入示例案例：'+demo.name);
-     activate(profile,false);persist();render();
-    }catch(error){b.disabled=false;tell('示例排盘失败：'+(error.message||error));}
-   };
+   for(const b of root.querySelectorAll('[data-demo-load]'))b.onclick=()=>loadDemoCase(b.dataset.demoLoad,b);
    refreshToday(request);
   return;
  }

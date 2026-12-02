@@ -1349,3 +1349,17 @@ html[data-native-chrome="true"] dialog.liquid-glass{
  backdrop-filter:blur(18px) saturate(140%)!important;
  -webkit-backdrop-filter:blur(18px) saturate(140%)!important;
 }
+
+/* 空案例库不再只留一句「没有案例」和大片空白：给出新建与三个示例入口，
+   示例与手建案例同构，载入后可直接排盘、编辑或删除。 */
+.case-empty{padding:2px 0 20px}
+.case-empty-card{padding:18px 16px 16px!important}
+.case-empty-card h2{margin:2px 0 7px!important;font-size:20px!important;letter-spacing:-.01em}
+.case-empty-lead{margin:0 0 4px!important;font-size:12.5px!important;line-height:1.75!important;color:var(--ink-secondary)!important}
+.case-empty-actions{display:flex;gap:8px;margin:14px 0 17px}
+.case-empty-actions .primary{flex:1;min-height:44px}
+.case-empty-card h3{margin:0 0 5px!important;font-size:13px!important;color:var(--ink)!important}
+.case-empty-card .fr-demo{margin-top:10px}
+.case-empty-card .fr-demo-item b{color:var(--ink)!important}
+.case-empty-card .fr-demo-item small{color:var(--ink-secondary)!important}
+body.dark .case-empty-card .fr-demo-item{background:rgba(255,255,255,.06)!important;border-color:rgba(255,255,255,.12)!important}

@@ -18,6 +18,9 @@ test('native chrome state mirrors the active tab and accepts native navigation',
  assert.equal(typeof messages.at(-1)?.dark,'boolean','native chrome must receive explicit dark state');
  dom.window.dispatchEvent(new dom.window.CustomEvent('firstlight:nativeNavigate',{detail:{tab:'cases'}}));
  assert.equal(dom.window.document.querySelector('#bottomNav .nav-tab-item.active')?.dataset.tab,'cases');
+ // 空案例库必须有新建与示例入口，不能只剩一句空提示和大片空白。
+ assert(dom.window.document.querySelector('.case-empty'),'empty case library must render an onboarding card');
+ assert.equal(dom.window.document.querySelectorAll('.case-empty [data-demo-load]').length,3,'empty case library must expose three demo cases');
  assert.equal(messages.at(-1)?.tab,'cases');
  dom.window.dispatchEvent(new dom.window.CustomEvent('firstlight:nativeNavigate',{detail:{system:'calendar'}}));
  assert.equal(dom.window.document.querySelector('#bottomNav .nav-tab-item.active')?.dataset.tab,'chart');
